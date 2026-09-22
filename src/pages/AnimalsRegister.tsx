@@ -26,7 +26,6 @@ import type {
 
 import "../styles/animalsRegister.css";
 
-
 /* =========================================================
    TIPOS E AUXILIARES
    ========================================================= */
@@ -39,6 +38,7 @@ interface State {
 function base64ToBlob(base64: string): Blob {
   const byteString = atob(base64.split(",")[1]);
   const mimeString = base64.split(",")[0].split(":")[1].split(";")[0];
+
   const ab = new ArrayBuffer(byteString.length);
   const ia = new Uint8Array(ab);
 
@@ -49,13 +49,11 @@ function base64ToBlob(base64: string): Blob {
   return new Blob([ab], { type: mimeString });
 }
 
-
 /* =========================================================
    CADASTRO DE ANIMAL
    ========================================================= */
 
 export default function AnimalsRegister() {
-
   const navigate = useNavigate();
 
   const location = useLocation();
@@ -63,7 +61,6 @@ export default function AnimalsRegister() {
   const state = (
     location.state || {}
   ) as State;
-
 
   /* =======================================================
      MÃE SELECIONADA
@@ -77,7 +74,6 @@ export default function AnimalsRegister() {
     [state.maeId]
   );
 
-
   /* =======================================================
      ANIMAIS PARA GENEALOGIA
      ======================================================= */
@@ -88,17 +84,13 @@ export default function AnimalsRegister() {
     []
   );
 
-
   /* =======================================================
      ESTADOS
      ======================================================= */
 
-  const [erro, setErro] =
-    useState("");
+  const [erro, setErro] = useState("");
 
-  const [fotoPreview, setFotoPreview] =
-    useState("");
-
+  const [fotoPreview, setFotoPreview] = useState("");
 
   /* =======================================================
      FORMULÁRIO
@@ -106,11 +98,15 @@ export default function AnimalsRegister() {
 
   const [form, setForm] = useState({
     identificacao: "",
+
     especie: "Bovino",
+
     raca: "",
+
     sexo: "",
 
     aptidao: "Leite" as AptidaoAnimal,
+
     categoria: "Bezerro(a)" as CategoriaAnimal,
 
     dataNascimento:
@@ -119,6 +115,7 @@ export default function AnimalsRegister() {
     peso: "",
 
     origem: "",
+
     localizacao: "",
 
     maeId:
@@ -139,7 +136,6 @@ export default function AnimalsRegister() {
       "Não se aplica" as SituacaoLactacao,
   });
 
-
   /* =======================================================
      VERIFICA ESPÉCIE E SEXO
      ======================================================= */
@@ -149,12 +145,15 @@ export default function AnimalsRegister() {
       .trim()
       .toLocaleLowerCase("pt-BR") === "bovino";
 
-  const ehBovinoFemea = ehBovino && form.sexo === "Fêmea";
+  const ehBovinoFemea =
+    ehBovino && form.sexo === "Fêmea";
 
   const precisaControleLactacao =
     ehBovinoFemea &&
-    (form.aptidao === "Leite" || form.aptidao === "Dupla Aptidão");
-
+    (
+      form.aptidao === "Leite" ||
+      form.aptidao === "Dupla Aptidão"
+    );
 
   /* =======================================================
      CATEGORIAS FILTRADAS POR SEXO (BOVINOS)
@@ -163,35 +162,83 @@ export default function AnimalsRegister() {
   const categoriasDisponiveis = useMemo(() => {
     if (form.sexo === "Macho") {
       return [
-        { label: "Bezerro", value: "Bezerro(a)" },
-        { label: "Garrote / Novilho", value: "Novilho(a)" },
-        { label: "Touro / Reprodutor", value: "Touro/Garrote" },
+        {
+          label: "Bezerro",
+          value: "Bezerro(a)",
+        },
+        {
+          label: "Garrote / Novilho",
+          value: "Novilho(a)",
+        },
+        {
+          label: "Touro / Reprodutor",
+          value: "Touro/Garrote",
+        },
       ];
     }
 
     if (form.sexo === "Fêmea") {
       return [
-        { label: "Bezerra", value: "Bezerro(a)" },
-        { label: "Novilha", value: "Novilho(a)" },
-        { label: "Vaca / Matriz", value: "Vaca/Matriz" },
+        {
+          label: "Bezerra",
+          value: "Bezerro(a)",
+        },
+        {
+          label: "Novilha",
+          value: "Novilho(a)",
+        },
+        {
+          label: "Vaca / Matriz",
+          value: "Vaca/Matriz",
+        },
       ];
     }
 
     return [
-      { label: "Bezerro(a)", value: "Bezerro(a)" },
-      { label: "Novilho(a)", value: "Novilho(a)" },
-      { label: "Vaca / Matriz", value: "Vaca/Matriz" },
-      { label: "Touro / Garrote", value: "Touro/Garrote" },
+      {
+        label: "Bezerro(a)",
+        value: "Bezerro(a)",
+      },
+      {
+        label: "Novilho(a)",
+        value: "Novilho(a)",
+      },
+      {
+        label: "Vaca / Matriz",
+        value: "Vaca/Matriz",
+      },
+      {
+        label: "Touro / Garrote",
+        value: "Touro/Garrote",
+      },
     ];
   }, [form.sexo]);
 
+  /* =======================================================
+     PAIS DISPONÍVEIS PARA A ESPÉCIE ATUAL
+     ======================================================= */
+
+  const maesDisponiveis = useMemo(() => {
+    return parentes.filter(
+      (animal) =>
+        animal.sexo === "Fêmea" &&
+        animal.especie === form.especie
+    );
+  }, [parentes, form.especie]);
+
+  const paisDisponiveis = useMemo(() => {
+    return parentes.filter(
+      (animal) =>
+        animal.sexo === "Macho" &&
+        animal.especie === form.especie
+    );
+  }, [parentes, form.especie]);
 
   /* =======================================================
      PREENCHIMENTO AUTOMÁTICO QUANDO HÁ MÃE
      ======================================================= */
 
   useEffect(() => {
-
     if (!mae) {
       return;
     }
@@ -199,8 +246,7 @@ export default function AnimalsRegister() {
     setForm((atual) => ({
       ...atual,
 
-      especie:
-        mae.especie,
+      especie: mae.especie,
 
       raca:
         mae.raca ?? "",
@@ -211,9 +257,56 @@ export default function AnimalsRegister() {
       observacoes:
         `Filhote de ${mae.identificacao}.`,
     }));
-
   }, [mae]);
 
+  /* =======================================================
+     LIMPA PAIS INVÁLIDOS QUANDO A LISTA MUDA
+     ======================================================= */
+
+  useEffect(() => {
+    setForm((atual) => {
+      const maeSelecionada = atual.maeId
+        ? parentes.find(
+            (animal) =>
+              animal.id === Number(atual.maeId)
+          )
+        : undefined;
+
+      const paiSelecionado = atual.paiId
+        ? parentes.find(
+            (animal) =>
+              animal.id === Number(atual.paiId)
+          )
+        : undefined;
+
+      const maeValida =
+        maeSelecionada &&
+        maeSelecionada.sexo === "Fêmea" &&
+        maeSelecionada.especie === atual.especie;
+
+      const paiValido =
+        paiSelecionado &&
+        paiSelecionado.sexo === "Macho" &&
+        paiSelecionado.especie === atual.especie;
+
+      if (
+        (atual.maeId && !maeValida) ||
+        (atual.paiId && !paiValido)
+      ) {
+        return {
+          ...atual,
+          maeId: maeValida
+            ? atual.maeId
+            : "",
+          paiId: paiValido
+            ? atual.paiId
+            : "",
+        };
+      }
+
+      return atual;
+    });
+  }, [parentes]);
 
   /* =======================================================
      ALTERAR CAMPO
@@ -223,14 +316,11 @@ export default function AnimalsRegister() {
     campo: string,
     valor: string
   ) {
-
     setForm((atual) => ({
       ...atual,
       [campo]: valor,
     }));
-
   }
-
 
   /* =======================================================
      ALTERAR APTIDÃO
@@ -241,14 +331,19 @@ export default function AnimalsRegister() {
   ) {
     setForm((atual) => {
       const ehCorte = valor === "Corte";
+
       return {
         ...atual,
+
         aptidao: valor,
-        situacaoLactacao: ehCorte ? "Não se aplica" : atual.situacaoLactacao,
+
+        situacaoLactacao:
+          ehCorte
+            ? "Não se aplica"
+            : atual.situacaoLactacao,
       };
     });
   }
-
 
   /* =======================================================
      ALTERAR ESPÉCIE
@@ -257,26 +352,59 @@ export default function AnimalsRegister() {
   function alterarEspecie(
     valor: string
   ) {
-
     const bovino =
       valor
         .trim()
         .toLocaleLowerCase("pt-BR") ===
       "bovino";
 
-    setForm((atual) => ({
-      ...atual,
+    setForm((atual) => {
+      const maeAtual = atual.maeId
+        ? parentes.find(
+            (animal) =>
+              animal.id === Number(atual.maeId)
+          )
+        : undefined;
 
-      especie: valor,
+      const paiAtual = atual.paiId
+        ? parentes.find(
+            (animal) =>
+              animal.id === Number(atual.paiId)
+          )
+        : undefined;
 
-      situacaoLactacao:
-        bovino && atual.sexo === "Fêmea" && atual.aptidao !== "Corte"
-          ? atual.situacaoLactacao
-          : "Não se aplica",
-    }));
+      const maeContinuaValida =
+        maeAtual &&
+        maeAtual.sexo === "Fêmea" &&
+        maeAtual.especie === valor;
 
+      const paiContinuaValido =
+        paiAtual &&
+        paiAtual.sexo === "Macho" &&
+        paiAtual.especie === valor;
+
+      return {
+        ...atual,
+
+        especie: valor,
+
+        maeId: maeContinuaValida
+          ? atual.maeId
+          : "",
+
+        paiId: paiContinuaValido
+          ? atual.paiId
+          : "",
+
+        situacaoLactacao:
+          bovino &&
+          atual.sexo === "Fêmea" &&
+          atual.aptidao !== "Corte"
+            ? atual.situacaoLactacao
+            : "Não se aplica",
+      };
+    });
   }
-
 
   /* =======================================================
      ALTERAR SEXO
@@ -285,7 +413,6 @@ export default function AnimalsRegister() {
   function alterarSexo(
     valor: string
   ) {
-
     const bovino =
       form.especie
         .trim()
@@ -293,11 +420,18 @@ export default function AnimalsRegister() {
       "bovino";
 
     setForm((atual) => {
-      let novaCategoria = atual.categoria;
+      let novaCategoria =
+        atual.categoria;
 
-      if (valor === "Fêmea" && atual.categoria === "Touro/Garrote") {
+      if (
+        valor === "Fêmea" &&
+        atual.categoria === "Touro/Garrote"
+      ) {
         novaCategoria = "Bezerro(a)";
-      } else if (valor === "Macho" && atual.categoria === "Vaca/Matriz") {
+      } else if (
+        valor === "Macho" &&
+        atual.categoria === "Vaca/Matriz"
+      ) {
         novaCategoria = "Bezerro(a)";
       }
 
@@ -309,14 +443,14 @@ export default function AnimalsRegister() {
         categoria: novaCategoria,
 
         situacaoLactacao:
-          bovino && valor === "Fêmea" && atual.aptidao !== "Corte"
+          bovino &&
+          valor === "Fêmea" &&
+          atual.aptidao !== "Corte"
             ? atual.situacaoLactacao
             : "Não se aplica",
       };
     });
-
   }
-
 
   /* =======================================================
      SELECIONAR FOTO
@@ -325,7 +459,6 @@ export default function AnimalsRegister() {
   function selecionarFoto(
     event: ChangeEvent<HTMLInputElement>
   ) {
-
     const arquivo =
       event.target.files?.[0];
 
@@ -333,15 +466,22 @@ export default function AnimalsRegister() {
       return;
     }
 
-    if (!arquivo.type.startsWith("image/")) {
-      setErro("Selecione um arquivo de imagem válido.");
+    if (
+      !arquivo.type.startsWith("image/")
+    ) {
+      setErro(
+        "Selecione um arquivo de imagem válido."
+      );
       return;
     }
 
-    const tamanhoMaximo = 5 * 1024 * 1024;
+    const tamanhoMaximo =
+      5 * 1024 * 1024;
 
     if (arquivo.size > tamanhoMaximo) {
-      setErro("A foto deve ter no máximo 5 MB.");
+      setErro(
+        "A foto deve ter no máximo 5 MB."
+      );
       return;
     }
 
@@ -350,7 +490,8 @@ export default function AnimalsRegister() {
     const reader = new FileReader();
 
     reader.onload = () => {
-      const resultado = reader.result as string;
+      const resultado =
+        reader.result as string;
 
       setFotoPreview(resultado);
 
@@ -362,7 +503,6 @@ export default function AnimalsRegister() {
 
     reader.readAsDataURL(arquivo);
   }
-
 
   /* =======================================================
      REMOVER FOTO
@@ -377,7 +517,6 @@ export default function AnimalsRegister() {
     }));
   }
 
-
   /* =======================================================
      SALVAR
      ======================================================= */
@@ -385,67 +524,169 @@ export default function AnimalsRegister() {
   async function submit(
     event: FormEvent
   ) {
-
     event.preventDefault();
 
     setErro("");
 
     try {
-
       if (!form.identificacao.trim()) {
-        setErro("Informe a identificação do animal.");
+        setErro(
+          "Informe a identificação do animal."
+        );
         return;
       }
 
       if (!form.especie) {
-        setErro("Informe a espécie do animal.");
+        setErro(
+          "Informe a espécie do animal."
+        );
         return;
       }
 
-      if (form.sexo !== "Macho" && form.sexo !== "Fêmea") {
-        setErro("Informe o sexo do animal.");
+      if (
+        form.sexo !== "Macho" &&
+        form.sexo !== "Fêmea"
+      ) {
+        setErro(
+          "Informe o sexo do animal."
+        );
         return;
       }
 
       if (!form.dataNascimento) {
-        setErro("Informe a data de nascimento.");
+        setErro(
+          "Informe a data de nascimento."
+        );
         return;
       }
 
-      if (precisaControleLactacao && !form.situacaoLactacao) {
-        setErro("Informe a situação de lactação do animal.");
+      if (
+        precisaControleLactacao &&
+        !form.situacaoLactacao
+      ) {
+        setErro(
+          "Informe a situação de lactação do animal."
+        );
         return;
       }
+
+      /* ===================================================
+         VALIDAÇÃO DA GENEALOGIA
+         =================================================== */
+
+      const maeSelecionada =
+        form.maeId
+          ? parentes.find(
+              (animal) =>
+                animal.id ===
+                Number(form.maeId)
+            )
+          : undefined;
+
+      const paiSelecionado =
+        form.paiId
+          ? parentes.find(
+              (animal) =>
+                animal.id ===
+                Number(form.paiId)
+            )
+          : undefined;
+
+      if (
+        maeSelecionada &&
+        (
+          maeSelecionada.sexo !== "Fêmea" ||
+          maeSelecionada.especie !== form.especie
+        )
+      ) {
+        setErro(
+          "A mãe selecionada deve ser uma fêmea da mesma espécie do animal."
+        );
+        return;
+      }
+
+      if (
+        paiSelecionado &&
+        (
+          paiSelecionado.sexo !== "Macho" ||
+          paiSelecionado.especie !== form.especie
+        )
+      ) {
+        setErro(
+          "O pai selecionado deve ser um macho da mesma espécie do animal."
+        );
+        return;
+      }
+
+      /* ===================================================
+         SALVAMENTO
+         =================================================== */
 
       await animalService.criar({
-        identificacao: form.identificacao.trim(),
-        especie: form.especie,
-        raca: form.raca.trim(),
-        sexo: form.sexo as "Macho" | "Fêmea",
+        identificacao:
+          form.identificacao.trim(),
 
-        aptidao: ehBovinoFemea ? form.aptidao : undefined,
-        categoria: ehBovino ? form.categoria : undefined,
+        especie:
+          form.especie,
 
-        dataNascimento: form.dataNascimento,
-        peso: form.peso ? Number(form.peso) : undefined,
+        raca:
+          form.raca.trim(),
 
-        status: "Ativo",
+        sexo:
+          form.sexo as "Macho" | "Fêmea",
 
-        origem: form.origem.trim(),
-        localizacao: form.localizacao.trim(),
+        aptidao:
+          ehBovinoFemea
+            ? form.aptidao
+            : undefined,
 
-        maeId: form.maeId ? Number(form.maeId) : undefined,
-        paiId: form.paiId ? Number(form.paiId) : undefined,
+        categoria:
+          ehBovino
+            ? form.categoria
+            : undefined,
 
-        observacoes: form.observacoes.trim(),
+        dataNascimento:
+          form.dataNascimento,
 
-        foto: form.foto ? base64ToBlob(form.foto) : undefined,
+        peso:
+          form.peso
+            ? Number(form.peso)
+            : undefined,
 
-        situacaoGestacional: "Não gestante",
+        status:
+          "Ativo",
 
-        situacaoLactacao: precisaControleLactacao
-          ? form.situacaoLactacao
-          : "Não se aplica",
+        origem:
+          form.origem.trim(),
+
+        localizacao:
+          form.localizacao.trim(),
+
+        maeId:
+          maeSelecionada
+            ? maeSelecionada.id
+            : undefined,
+
+        paiId:
+          paiSelecionado
+            ? paiSelecionado.id
+            : undefined,
+
+        observacoes:
+          form.observacoes.trim(),
+
+        foto:
+          form.foto
+            ? base64ToBlob(form.foto)
+            : undefined,
+
+        situacaoGestacional:
+          "Não gestante",
+
+        situacaoLactacao:
+          precisaControleLactacao
+            ? form.situacaoLactacao
+            : "Não se aplica",
       });
 
       navigate("/animals");
@@ -459,13 +700,11 @@ export default function AnimalsRegister() {
     }
   }
 
-
   /* =======================================================
      RENDER
      ======================================================= */
 
   return (
-
     <main className="page">
 
       {/* ==================================================
@@ -483,11 +722,12 @@ export default function AnimalsRegister() {
           </h1>
 
           <p>
-            Cadastre as informações gerais, finalidade zootécnica e genealogia do animal.
+            Cadastre as informações gerais,
+            finalidade zootécnica e genealogia
+            do animal.
           </p>
         </div>
       </div>
-
 
       {/* ==================================================
           FORMULÁRIO
@@ -504,7 +744,6 @@ export default function AnimalsRegister() {
           </div>
         )}
 
-
         {/* =================================================
             FOTO
             ================================================= */}
@@ -514,6 +753,7 @@ export default function AnimalsRegister() {
 
           <div className="animal-photo-area">
             <div className="animal-photo-preview">
+
               {fotoPreview ? (
                 <img
                   src={fotoPreview}
@@ -525,14 +765,18 @@ export default function AnimalsRegister() {
                   <strong>Sem foto</strong>
                 </div>
               )}
+
             </div>
 
             <div className="animal-photo-actions">
+
               <label
                 htmlFor="animal-photo"
                 className="animal-photo-button"
               >
-                {fotoPreview ? "Alterar foto" : "Escolher foto"}
+                {fotoPreview
+                  ? "Alterar foto"
+                  : "Escolher foto"}
               </label>
 
               <input
@@ -556,17 +800,19 @@ export default function AnimalsRegister() {
               <span className="animal-photo-help">
                 JPG, PNG ou WEBP • Máximo 5 MB • Opcional
               </span>
+
             </div>
           </div>
         </section>
-
 
         {/* =================================================
             IDENTIFICAÇÃO E FINALIDADE ZOOTÉCNICA
             ================================================= */}
 
         <section className="form-section">
-          <h2>Identificação e Finalidade</h2>
+          <h2>
+            Identificação e Finalidade
+          </h2>
 
           <div className="form-grid">
 
@@ -577,7 +823,10 @@ export default function AnimalsRegister() {
                 value={form.identificacao}
                 placeholder="Ex.: 017"
                 onChange={(event) =>
-                  alterarCampo("identificacao", event.target.value)
+                  alterarCampo(
+                    "identificacao",
+                    event.target.value
+                  )
                 }
               />
             </Field>
@@ -586,11 +835,21 @@ export default function AnimalsRegister() {
               <select
                 required
                 value={form.especie}
-                onChange={(event) => alterarEspecie(event.target.value)}
+                onChange={(event) =>
+                  alterarEspecie(
+                    event.target.value
+                  )
+                }
               >
-                <option value="">Selecione</option>
+                <option value="">
+                  Selecione
+                </option>
+
                 {ESPECIES.map((item) => (
-                  <option key={item.nome} value={item.nome}>
+                  <option
+                    key={item.nome}
+                    value={item.nome}
+                  >
                     {item.nome}
                   </option>
                 ))}
@@ -603,7 +862,10 @@ export default function AnimalsRegister() {
                 value={form.raca}
                 placeholder="Ex.: Holandês / Nelore"
                 onChange={(event) =>
-                  alterarCampo("raca", event.target.value)
+                  alterarCampo(
+                    "raca",
+                    event.target.value
+                  )
                 }
               />
             </Field>
@@ -612,46 +874,76 @@ export default function AnimalsRegister() {
               <select
                 required
                 value={form.sexo}
-                onChange={(event) => alterarSexo(event.target.value)}
+                onChange={(event) =>
+                  alterarSexo(
+                    event.target.value
+                  )
+                }
               >
-                <option value="">Selecione</option>
-                <option value="Macho">Macho</option>
-                <option value="Fêmea">Fêmea</option>
+                <option value="">
+                  Selecione
+                </option>
+
+                <option value="Macho">
+                  Macho
+                </option>
+
+                <option value="Fêmea">
+                  Fêmea
+                </option>
               </select>
             </Field>
 
-            {/* APTIDÃO / FINALIDADE (CONDICIONADA A BOVINOS FÊMEA) */}
+            {/* APTIDÃO / FINALIDADE */}
             {ehBovinoFemea && (
               <Field label="Aptidão / Finalidade *">
                 <select
                   required
                   value={form.aptidao}
                   onChange={(event) =>
-                    alterarAptidao(event.target.value as AptidaoAnimal)
+                    alterarAptidao(
+                      event.target.value as AptidaoAnimal
+                    )
                   }
                 >
-                  <option value="Leite">Leite</option>
-                  <option value="Corte">Corte</option>
-                  <option value="Dupla Aptidão">Dupla Aptidão</option>
+                  <option value="Leite">
+                    Leite
+                  </option>
+
+                  <option value="Corte">
+                    Corte
+                  </option>
+
+                  <option value="Dupla Aptidão">
+                    Dupla Aptidão
+                  </option>
                 </select>
               </Field>
             )}
 
-            {/* CATEGORIA ETÁRIA (CONDICIONADA APENAS A BOVINOS) */}
+            {/* CATEGORIA ETÁRIA */}
             {ehBovino && (
               <Field label="Categoria Etária *">
                 <select
                   required
                   value={form.categoria}
                   onChange={(event) =>
-                    alterarCampo("categoria", event.target.value)
+                    alterarCampo(
+                      "categoria",
+                      event.target.value
+                    )
                   }
                 >
-                  {categoriasDisponiveis.map((cat) => (
-                    <option key={cat.value} value={cat.value}>
-                      {cat.label}
-                    </option>
-                  ))}
+                  {categoriasDisponiveis.map(
+                    (cat) => (
+                      <option
+                        key={cat.value}
+                        value={cat.value}
+                      >
+                        {cat.label}
+                      </option>
+                    )
+                  )}
                 </select>
               </Field>
             )}
@@ -662,7 +954,10 @@ export default function AnimalsRegister() {
                 type="date"
                 value={form.dataNascimento}
                 onChange={(event) =>
-                  alterarCampo("dataNascimento", event.target.value)
+                  alterarCampo(
+                    "dataNascimento",
+                    event.target.value
+                  )
                 }
               />
             </Field>
@@ -675,7 +970,10 @@ export default function AnimalsRegister() {
                 value={form.peso}
                 placeholder="Ex.: 420"
                 onChange={(event) =>
-                  alterarCampo("peso", event.target.value)
+                  alterarCampo(
+                    "peso",
+                    event.target.value
+                  )
                 }
               />
             </Field>
@@ -683,27 +981,35 @@ export default function AnimalsRegister() {
           </div>
         </section>
 
-
         {/* =================================================
             CONTROLE REPRODUTIVO E LACTAÇÃO
             ================================================= */}
 
         {ehBovinoFemea && (
-
           <section className="form-section">
 
             <div className="section-title-with-icon">
               <div>
-                <h2>Controle reprodutivo e Lactação</h2>
-                <p>Configure a situação produtiva atual da fêmea.</p>
+                <h2>
+                  Controle reprodutivo e Lactação
+                </h2>
+
+                <p>
+                  Configure a situação produtiva atual da fêmea.
+                </p>
               </div>
             </div>
 
             <div className="form-grid">
 
               <Field label="Situação gestacional">
-                <select value={form.situacaoGestacional} disabled>
-                  <option value="Não gestante">Não gestante</option>
+                <select
+                  value={form.situacaoGestacional}
+                  disabled
+                >
+                  <option value="Não gestante">
+                    Não gestante
+                  </option>
                 </select>
               </Field>
 
@@ -719,32 +1025,49 @@ export default function AnimalsRegister() {
                     )
                   }
                 >
-                  <option value="Não se aplica">Não se aplica (Novilha/Bezerra/Corte)</option>
-                  <option value="Lactante">Lactante</option>
-                  <option value="Seca">Seca</option>
+                  <option value="Não se aplica">
+                    Não se aplica (Novilha/Bezerra/Corte)
+                  </option>
+
+                  <option value="Lactante">
+                    Lactante
+                  </option>
+
+                  <option value="Seca">
+                    Seca
+                  </option>
                 </select>
               </Field>
 
             </div>
 
             <div className="form-info">
-              <strong>Manejo de Lactação</strong>
+              <strong>
+                Manejo de Lactação
+              </strong>
+
               <span>
-                Animais jovens (bezerras e novilhas) e fêmeas de corte devem ser mantidos como <b>Não se aplica</b>. Ao registrar o primeiro parto no sistema, a categoria do animal será automaticamente alterada para <b>Vaca/Lactante</b>.
+                Animais jovens (bezerras e novilhas)
+                e fêmeas de corte devem ser mantidos
+                como <b>Não se aplica</b>. Ao registrar
+                o primeiro parto no sistema, a categoria
+                do animal será automaticamente alterada
+                para <b>Vaca/Lactante</b>.
               </span>
             </div>
 
           </section>
-
         )}
-
 
         {/* =================================================
             ORIGEM E GENEALOGIA
             ================================================= */}
 
         <section className="form-section">
-          <h2>Origem e genealogia</h2>
+
+          <h2>
+            Origem e genealogia
+          </h2>
 
           <div className="form-grid">
 
@@ -754,7 +1077,10 @@ export default function AnimalsRegister() {
                 value={form.origem}
                 placeholder="Ex.: Nascimento na propriedade"
                 onChange={(event) =>
-                  alterarCampo("origem", event.target.value)
+                  alterarCampo(
+                    "origem",
+                    event.target.value
+                  )
                 }
               />
             </Field>
@@ -765,57 +1091,92 @@ export default function AnimalsRegister() {
                 value={form.localizacao}
                 placeholder="Ex.: Pasto 01"
                 onChange={(event) =>
-                  alterarCampo("localizacao", event.target.value)
+                  alterarCampo(
+                    "localizacao",
+                    event.target.value
+                  )
                 }
               />
             </Field>
+
+            {/* =================================================
+                MÃE — SOMENTE MESMA ESPÉCIE
+                ================================================= */}
 
             <Field label="Mãe">
               <select
                 value={form.maeId}
                 onChange={(event) =>
-                  alterarCampo("maeId", event.target.value)
+                  alterarCampo(
+                    "maeId",
+                    event.target.value
+                  )
                 }
               >
-                <option value="">Não informada</option>
-                {parentes
-                  .filter((animal) => animal.sexo === "Fêmea")
-                  .map((animal) => (
-                    <option key={animal.id} value={animal.id}>
+                <option value="">
+                  Não informada
+                </option>
+
+                {maesDisponiveis.map(
+                  (animal) => (
+                    <option
+                      key={animal.id}
+                      value={animal.id}
+                    >
                       {animal.identificacao}
                     </option>
-                  ))}
+                  )
+                )}
               </select>
             </Field>
+
+            {/* =================================================
+                PAI — SOMENTE MESMA ESPÉCIE
+                ================================================= */}
 
             <Field label="Pai">
               <select
                 value={form.paiId}
                 onChange={(event) =>
-                  alterarCampo("paiId", event.target.value)
+                  alterarCampo(
+                    "paiId",
+                    event.target.value
+                  )
                 }
               >
-                <option value="">Não informado</option>
-                {parentes
-                  .filter((animal) => animal.sexo === "Macho")
-                  .map((animal) => (
-                    <option key={animal.id} value={animal.id}>
+                <option value="">
+                  Não informado
+                </option>
+
+                {paisDisponiveis.map(
+                  (animal) => (
+                    <option
+                      key={animal.id}
+                      value={animal.id}
+                    >
                       {animal.identificacao}
                     </option>
-                  ))}
+                  )
+                )}
               </select>
             </Field>
 
           </div>
 
-          <div className="field-full" style={{ marginTop: "16px" }}>
+          <div
+            className="field-full"
+            style={{ marginTop: "16px" }}
+          >
             <Field label="Observações">
               <textarea
                 rows={4}
                 value={form.observacoes}
                 placeholder="Informações adicionais sobre o animal..."
                 onChange={(event) =>
-                  alterarCampo("observacoes", event.target.value)
+                  alterarCampo(
+                    "observacoes",
+                    event.target.value
+                  )
                 }
               />
             </Field>
@@ -823,12 +1184,12 @@ export default function AnimalsRegister() {
 
         </section>
 
-
         {/* =================================================
             AÇÕES
             ================================================= */}
 
         <div className="form-actions">
+
           <button
             type="button"
             className="secondary-button"
@@ -837,9 +1198,13 @@ export default function AnimalsRegister() {
             Cancelar
           </button>
 
-          <button type="submit" className="primary-button">
+          <button
+            type="submit"
+            className="primary-button"
+          >
             Salvar animal
           </button>
+
         </div>
 
       </form>
@@ -847,7 +1212,6 @@ export default function AnimalsRegister() {
     </main>
   );
 }
-
 
 /* =========================================================
    COMPONENTE FIELD
