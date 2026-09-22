@@ -797,3 +797,44 @@
   color: #111827;
   white-space: nowrap;
 }
+
+/* =========================================================
+   IMPRESSÃO EM TELAS PEQUENAS (MOBILE / TABLET)
+   ========================================================= */
+
+@media print and (max-width: 768px) {
+  /* Aumenta a fonte geral da página de relatórios */
+  body, 
+  .printable-report {
+    font-size: 14pt !important;
+    line-height: 1.5 !important;
+  }
+
+  /* Títulos em destaque */
+  .report-print-header h2 {
+    font-size: 20pt !important;
+  }
+
+  .report-print-meta {
+    font-size: 13pt !important;
+  }
+
+  /* Ajuste de tabela para leitura em papel/PDF gerado pelo celular */
+  .report-table {
+    font-size: 12pt !important;
+  }
+
+  .report-table th, 
+  .report-table td {
+    padding: 10px 8px !important;
+  }
+
+  /* Aumenta os cartões de resumo */
+  .report-summary-card strong {
+    font-size: 18pt !important;
+  }
+
+  .report-summary-card span {
+    font-size: 12pt !important;
+  }
+}

@@ -141,7 +141,23 @@ export default function AnimalsRegister() {
 
 
   /* =======================================================
-     CATEGORIAS FILTRADAS POR SEXO
+     VERIFICA ESPÉCIE E SEXO
+     ======================================================= */
+
+  const ehBovino =
+    form.especie
+      .trim()
+      .toLocaleLowerCase("pt-BR") === "bovino";
+
+  const ehBovinoFemea = ehBovino && form.sexo === "Fêmea";
+
+  const precisaControleLactacao =
+    ehBovinoFemea &&
+    (form.aptidao === "Leite" || form.aptidao === "Dupla Aptidão");
+
+
+  /* =======================================================
+     CATEGORIAS FILTRADAS POR SEXO (BOVINOS)
      ======================================================= */
 
   const categoriasDisponiveis = useMemo(() => {
@@ -197,22 +213,6 @@ export default function AnimalsRegister() {
     }));
 
   }, [mae]);
-
-
-  /* =======================================================
-     VERIFICA BOVINO FÊMEA
-     ======================================================= */
-
-  const ehBovinoFemea =
-    form.especie
-      .trim()
-      .toLocaleLowerCase("pt-BR") ===
-      "bovino" &&
-    form.sexo === "Fêmea";
-
-  const precisaControleLactacao =
-    ehBovinoFemea &&
-    (form.aptidao === "Leite" || form.aptidao === "Dupla Aptidão");
 
 
   /* =======================================================
@@ -423,8 +423,8 @@ export default function AnimalsRegister() {
         raca: form.raca.trim(),
         sexo: form.sexo as "Macho" | "Fêmea",
 
-        aptidao: form.aptidao,
-        categoria: form.categoria,
+        aptidao: ehBovinoFemea ? form.aptidao : undefined,
+        categoria: ehBovino ? form.categoria : undefined,
 
         dataNascimento: form.dataNascimento,
         peso: form.peso ? Number(form.peso) : undefined,
@@ -439,7 +439,6 @@ export default function AnimalsRegister() {
 
         observacoes: form.observacoes.trim(),
 
-        // Converte a string Base64 em Blob se houver foto informada
         foto: form.foto ? base64ToBlob(form.foto) : undefined,
 
         situacaoGestacional: "Não gestante",
@@ -621,35 +620,41 @@ export default function AnimalsRegister() {
               </select>
             </Field>
 
-            <Field label="Aptidão / Finalidade *">
-              <select
-                required
-                value={form.aptidao}
-                onChange={(event) =>
-                  alterarAptidao(event.target.value as AptidaoAnimal)
-                }
-              >
-                <option value="Leite">Leite</option>
-                <option value="Corte">Corte</option>
-                <option value="Dupla Aptidão">Dupla Aptidão</option>
-              </select>
-            </Field>
+            {/* APTIDÃO / FINALIDADE (CONDICIONADA A BOVINOS FÊMEA) */}
+            {ehBovinoFemea && (
+              <Field label="Aptidão / Finalidade *">
+                <select
+                  required
+                  value={form.aptidao}
+                  onChange={(event) =>
+                    alterarAptidao(event.target.value as AptidaoAnimal)
+                  }
+                >
+                  <option value="Leite">Leite</option>
+                  <option value="Corte">Corte</option>
+                  <option value="Dupla Aptidão">Dupla Aptidão</option>
+                </select>
+              </Field>
+            )}
 
-            <Field label="Categoria Etária *">
-              <select
-                required
-                value={form.categoria}
-                onChange={(event) =>
-                  alterarCampo("categoria", event.target.value)
-                }
-              >
-                {categoriasDisponiveis.map((cat) => (
-                  <option key={cat.value} value={cat.value}>
-                    {cat.label}
-                  </option>
-                ))}
-              </select>
-            </Field>
+            {/* CATEGORIA ETÁRIA (CONDICIONADA APENAS A BOVINOS) */}
+            {ehBovino && (
+              <Field label="Categoria Etária *">
+                <select
+                  required
+                  value={form.categoria}
+                  onChange={(event) =>
+                    alterarCampo("categoria", event.target.value)
+                  }
+                >
+                  {categoriasDisponiveis.map((cat) => (
+                    <option key={cat.value} value={cat.value}>
+                      {cat.label}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+            )}
 
             <Field label="Data de nascimento *">
               <input
