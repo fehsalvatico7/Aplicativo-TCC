@@ -7,18 +7,31 @@ import Header from "./Header";
 import "../styles/layout.css";
 
 export default function Layout() {
-
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   function toggleSidebar() {
     setSidebarOpen((old) => !old);
   }
 
+  function closeSidebar() {
+    setSidebarOpen(false);
+  }
+
   return (
-
     <div className="layout">
+      <Sidebar
+        open={sidebarOpen}
+        onClose={closeSidebar}
+      />
 
-      <Sidebar open={sidebarOpen} />
+      {sidebarOpen && (
+        <button
+          type="button"
+          className="sidebar-overlay"
+          onClick={closeSidebar}
+          aria-label="Fechar menu"
+        />
+      )}
 
       <div
         className={
@@ -27,21 +40,12 @@ export default function Layout() {
             : "layout-main"
         }
       >
-
-        <Header
-          toggleSidebar={toggleSidebar}
-        />
+        <Header toggleSidebar={toggleSidebar} />
 
         <main className="layout-content">
-
           <Outlet />
-
         </main>
-
       </div>
-
     </div>
-
   );
-
 }
