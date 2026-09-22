@@ -1,0 +1,365 @@
+.animal-avatar-image {
+  width: 100%;
+  height: 100%;
+
+  object-fit: contain;
+  object-position: center;
+
+  border-radius: 50%;
+}
+
+.animal-hero-main .animal-avatar-image,
+.animal-hero-main .animal-avatar-fallback {
+  width: 120px;
+  height: 120px;
+
+  border-radius: 16px;
+
+  object-fit: contain;
+  object-position: center;
+
+  background: #f2f7f4;
+}
+
+/* =====================================================
+   FOTO DO ANIMAL
+   ===================================================== */
+
+.animal-photo-zoom-button {
+  position: relative;
+
+  appearance: none;
+
+  display: block;
+
+  flex-shrink: 0;
+
+  padding: 0;
+  margin: 0;
+
+  border: 0;
+  border-radius: 18px;
+
+  background: transparent;
+
+  cursor: zoom-in;
+
+  font-family: inherit;
+
+  transition:
+    transform 0.18s ease,
+    box-shadow 0.18s ease;
+}
+
+.animal-photo-zoom-button:hover {
+  transform: translateY(-2px);
+}
+
+.animal-photo-zoom-button
+  .animal-avatar-image {
+  display: block;
+
+  width: 120px;
+  height: 120px;
+
+  object-fit: contain;
+  object-position: center;
+
+  border-radius: 18px;
+
+  background: #f3f7f5;
+
+  border: 1px solid #e0e9e4;
+}
+
+.animal-photo-zoom-hint {
+  position: absolute;
+
+  left: 50%;
+  bottom: 7px;
+
+  transform:
+    translateX(-50%)
+    translateY(5px);
+
+  padding: 5px 8px;
+
+  border-radius: 7px;
+
+  background:
+    rgba(20, 47, 36, 0.78);
+
+  color: #ffffff;
+
+  font-size: 0.65rem;
+  font-weight: 600;
+
+  white-space: nowrap;
+
+  opacity: 0;
+
+  pointer-events: none;
+
+  transition:
+    opacity 0.18s ease,
+    transform 0.18s ease;
+}
+
+.animal-photo-zoom-button:hover
+  .animal-photo-zoom-hint {
+  opacity: 1;
+
+  transform:
+    translateX(-50%)
+    translateY(0);
+}
+
+/* =====================================================
+   MODAL DA FOTO
+   ===================================================== */
+
+.animal-photo-modal {
+  position: fixed;
+  inset: 0;
+
+  z-index: 9999;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  padding: 30px;
+
+  background:
+    rgba(7, 18, 13, 0.82);
+
+  backdrop-filter:
+    blur(6px);
+
+  animation:
+    animal-modal-fade
+    0.18s ease;
+}
+
+.animal-photo-modal-content {
+  position: relative;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+
+  max-width: 92vw;
+  max-height: 92vh;
+
+  padding: 10px;
+
+  border-radius: 20px;
+
+  background:
+    rgba(
+      255,
+      255,
+      255,
+      0.04
+    );
+
+  animation:
+    animal-modal-enter
+    0.2s ease;
+}
+
+.animal-photo-expanded {
+  display: block;
+
+  max-width: 88vw;
+  max-height: 80vh;
+
+  width: auto;
+  height: auto;
+
+  object-fit: contain;
+  object-position: center;
+
+  border-radius: 16px;
+
+  background: #ffffff;
+
+  box-shadow:
+    0 24px 70px
+    rgba(
+      0,
+      0,
+      0,
+      0.4
+    );
+}
+
+.animal-photo-modal-close {
+  position: absolute;
+
+  top: -12px;
+  right: -12px;
+
+  z-index: 2;
+
+  width: 42px;
+  height: 42px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  padding: 0;
+
+  border: 0;
+  border-radius: 50%;
+
+  background: #ffffff;
+
+  color: #173b2d;
+
+  cursor: pointer;
+
+  box-shadow:
+    0 8px 24px
+    rgba(
+      0,
+      0,
+      0,
+      0.25
+    );
+
+  transition:
+    transform 0.15s ease,
+    background 0.15s ease;
+}
+
+.animal-photo-modal-close:hover {
+  transform: scale(1.06);
+
+  background: #f1f5f3;
+}
+
+.animal-photo-modal-caption {
+  display: flex;
+  align-items: center;
+
+  gap: 8px;
+
+  margin-top: 12px;
+
+  padding: 8px 12px;
+
+  border-radius: 10px;
+
+  background:
+    rgba(
+      0,
+      0,
+      0,
+      0.5
+    );
+
+  color: #ffffff;
+}
+
+.animal-photo-modal-caption strong {
+  font-size: 0.9rem;
+}
+
+.animal-photo-modal-caption span {
+  color:
+    rgba(
+      255,
+      255,
+      255,
+      0.75
+    );
+
+  font-size: 0.8rem;
+}
+
+@keyframes animal-modal-fade {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes animal-modal-enter {
+  from {
+    opacity: 0;
+
+    transform:
+      scale(0.96);
+  }
+
+  to {
+    opacity: 1;
+
+    transform:
+      scale(1);
+  }
+}
+
+@media (max-width: 700px) {
+  .animal-photo-modal {
+    padding: 18px;
+  }
+
+  .animal-photo-expanded {
+    max-width: 94vw;
+    max-height: 76vh;
+  }
+
+  .animal-photo-modal-caption {
+    flex-direction: column;
+    gap: 2px;
+
+    text-align: center;
+  }
+}
+
+.reproduction-details {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.reproduction-detail-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+
+  padding: 14px 16px;
+
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+
+  background: #f9fafb;
+}
+
+.reproduction-detail-item span {
+  font-size: 14px;
+  color: #6b7280;
+  font-weight: 500;
+}
+
+.reproduction-detail-item strong {
+  font-size: 15px;
+  font-weight: 700;
+  color: #111827;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.reproduction-details > p {
+  margin: 4px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #6b7280;
+}

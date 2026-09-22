@@ -1,0 +1,745 @@
+import { db } from "../database/db";
+
+import type {
+  Evento,
+  TipoEvento,
+} from "../models/Evento";
+
+import {
+  podeConfirmarGestacao,
+  podeRegistrarParto,
+  possuiControleReprodutivo,
+} from "../utils/reproduction";
+
+/* =========================================================
+   FUNÇÕES AUXILIARES
+   ========================================================= */
+
+function normalizarTexto(value?: string): string {
+  return (
+    value
+      ?.trim()
+      .toLocaleLowerCase("pt-BR")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "") ?? ""
+  );
+}
+
+function ehFemea(sexo?: string): boolean {
+  return normalizarTexto(sexo) === "femea";
+}
+
+/* =========================================================
+   GESTAÇÃO
+   ========================================================= */
+
+function obterDiasGestacao(
+  especie: string
+): number {
+  const especieNormalizada =
+    normalizarTexto(especie);
+
+  const diasPorEspecie: Record<
+    string,
+    number
+  > = {
+    bovino: 283,
+    suino: 114,
+    equino: 340,
+    ovino: 150,
+    caprino: 150,
+  };
+
+  return (
+    diasPorEspecie[
+      especieNormalizada
+    ] ?? 280
+  );
+}
+
+function calcularDataPrevistaParto(
+  dataReferencia: string,
+  especie: string
+): string {
+  const data = new Date(
+    `${dataReferencia}T00:00:00`
+  );
+
+  data.setDate(
+    data.getDate() +
+      obterDiasGestacao(especie)
+  );
+
+  return data
+    .toISOString()
+    .slice(0, 10);
+}
+
+/* =========================================================
+   BUSCAR ÚLTIMA INSEMINAÇÃO
+   ========================================================= */
+
+async function buscarUltimaInseminacao(
+  animalId: number
+) {
+  const eventos =
+    await db.eventos
+      .where("animalId")
+      .equals(animalId)
+      .toArray();
+
+  return eventos
+    .filter(
+      (evento) =>
+        evento.tipoEvento ===
+        "Inseminação"
+    )
+    .sort(
+      (a, b) =>
+        new Date(
+          b.dataEvento
+        ).getTime() -
+        new Date(
+          a.dataEvento
+        ).getTime()
+    )[0];
+}
+
+/* =========================================================
+   BUSCAR LEMBRETE DE PARTO
+   ========================================================= */
+
+async function buscarLembreteParto(
+  animalId: number
+) {
+  return db.lembretes
+    .where("animalId")
+    .equals(animalId)
+    .filter(
+      (lembrete) =>
+        lembrete.tipo ===
+          "Parto Previsto" &&
+        lembrete.status ===
+          "Pendente"
+    )
+    .first();
+}
+
+/* =========================================================
+   PRIORIDADE DO LEMBRETE
+   ========================================================= */
+
+function calcularPrioridade(
+  dataPrevista: string
+): "Baixa" | "Média" | "Alta" | "Crítica" {
+  const hoje = new Date();
+  const data = new Date(
+    `${dataPrevista}T00:00:00`
+  );
+
+  hoje.setHours(0, 0, 0, 0);
+  data.setHours(0, 0, 0, 0);
+
+  const diferenca =
+    Math.ceil(
+      (data.getTime() -
+        hoje.getTime()) /
+        (1000 * 60 * 60 * 24)
+    );
+
+  if (diferenca <= 7) {
+    return "Crítica";
+  }
+
+  if (diferenca <= 14) {
+    return "Alta";
+  }
+
+  if (diferenca <= 30) {
+    return "Média";
+  }
+
+  return "Baixa";
+}
+
+/* =========================================================
+   VALIDAÇÃO
+   ========================================================= */
+
+async function validarEvento(
+  animalId: number,
+  tipo: TipoEvento
+) {
+  const animal =
+    await db.animals.get(animalId);
+
+  if (!animal) {
+    throw new Error(
+      "Animal não encontrado."
+    );
+  }
+
+  /* -------------------------------------------------------
+     INSEMINAÇÃO
+     ------------------------------------------------------- */
+
+  if (tipo === "Inseminação") {
+    if (!ehFemea(animal.sexo)) {
+      throw new Error(
+        "A inseminação só pode ser registrada para animais fêmeas."
+      );
+    }
+
+    if (
+      possuiControleReprodutivo(animal) &&
+      animal.situacaoGestacional ===
+        "Prenha"
+    ) {
+      throw new Error(
+        "Não é possível registrar uma nova inseminação enquanto a gestação estiver confirmada."
+      );
+    }
+
+    return animal;
+  }
+
+  /* -------------------------------------------------------
+     CONFIRMAÇÃO DE GESTAÇÃO
+     ------------------------------------------------------- */
+
+  if (
+    tipo ===
+    "Confirmação de Gestação"
+  ) {
+    if (!ehFemea(animal.sexo)) {
+      throw new Error(
+        "A confirmação de gestação só pode ser registrada para animais fêmeas."
+      );
+    }
+
+    if (
+      possuiControleReprodutivo(animal) &&
+      !podeConfirmarGestacao(animal)
+    ) {
+      throw new Error(
+        "Não é possível confirmar a gestação sem uma inseminação ativa."
+      );
+    }
+
+    const inseminacao =
+      await buscarUltimaInseminacao(
+        animal.id!
+      );
+
+    if (!inseminacao) {
+      throw new Error(
+        "Não foi encontrada uma inseminação anterior para este animal."
+      );
+    }
+
+    return animal;
+  }
+
+  /* -------------------------------------------------------
+     PARTO
+     ------------------------------------------------------- */
+
+  if (tipo === "Parto") {
+    if (!ehFemea(animal.sexo)) {
+      throw new Error(
+        "O parto só pode ser registrado para animais fêmeas."
+      );
+    }
+
+    if (
+      possuiControleReprodutivo(animal) &&
+      !podeRegistrarParto(animal)
+    ) {
+      throw new Error(
+        "O parto só pode ser registrado para uma bovina com gestação confirmada."
+      );
+    }
+
+    return animal;
+  }
+
+  /* -------------------------------------------------------
+     PERDA GESTACIONAL
+     ------------------------------------------------------- */
+
+  if (
+    tipo ===
+    "Perda Gestacional"
+  ) {
+    if (!ehFemea(animal.sexo)) {
+      throw new Error(
+        "A perda gestacional só pode ser registrada para animais fêmeas."
+      );
+    }
+
+    if (
+      possuiControleReprodutivo(animal) &&
+      animal.situacaoGestacional !==
+        "Prenha"
+    ) {
+      throw new Error(
+        "A perda gestacional só pode ser registrada enquanto a gestação estiver confirmada."
+      );
+    }
+
+    return animal;
+  }
+
+  /* -------------------------------------------------------
+     AJUSTE DE LACTAÇÃO
+     ------------------------------------------------------- */
+
+  if (
+    tipo ===
+    "Ajuste de Lactação"
+  ) {
+    if (
+      !possuiControleReprodutivo(animal)
+    ) {
+      throw new Error(
+        "O ajuste de lactação está disponível apenas para bovinos fêmeas."
+      );
+    }
+
+    return animal;
+  }
+
+  /* -------------------------------------------------------
+     INDUÇÃO DE LACTAÇÃO
+     ------------------------------------------------------- */
+
+  if (
+    tipo ===
+    "Indução de Lactação"
+  ) {
+    if (
+      !possuiControleReprodutivo(animal)
+    ) {
+      throw new Error(
+        "A indução de lactação está disponível apenas para bovinos fêmeas."
+      );
+    }
+
+    if (
+      animal.situacaoLactacao ===
+      "Lactante"
+    ) {
+      throw new Error(
+        "Este animal já está registrado como lactante."
+      );
+    }
+
+    return animal;
+  }
+
+  return animal;
+}
+
+/* =========================================================
+   SERVICE
+   ========================================================= */
+
+export const eventService = {
+  async registrar(
+    evento: Omit<
+      Evento,
+      "id" | "especie"
+    >
+  ) {
+    return db.transaction(
+      "rw",
+      db.animals,
+      db.eventos,
+      db.lembretes,
+      async () => {
+        const animal =
+          await validarEvento(
+            evento.animalId,
+            evento.tipoEvento
+          );
+
+        const agoraISO = new Date().toISOString();
+
+        /* ---------------------------------------------------
+           REGISTRA O EVENTO
+           --------------------------------------------------- */
+
+        const eventoId =
+          await db.eventos.add({
+            ...evento,
+            especie:
+              animal.especie,
+          });
+
+        /* ---------------------------------------------------
+           INSEMINAÇÃO
+           --------------------------------------------------- */
+
+        if (
+          evento.tipoEvento ===
+          "Inseminação"
+        ) {
+          if (
+            possuiControleReprodutivo(
+              animal
+            )
+          ) {
+            await db.animals.update(
+              animal.id!,
+              {
+                situacaoGestacional:
+                  "Inseminada",
+                dataAtualizacao: agoraISO,
+              }
+            );
+          }
+        }
+
+        /* ---------------------------------------------------
+           CONFIRMAÇÃO DE GESTAÇÃO
+           --------------------------------------------------- */
+
+        if (
+          evento.tipoEvento ===
+          "Confirmação de Gestação"
+        ) {
+          if (
+            possuiControleReprodutivo(
+              animal
+            )
+          ) {
+            await db.animals.update(
+              animal.id!,
+              {
+                situacaoGestacional:
+                  "Prenha",
+                dataAtualizacao: agoraISO,
+              }
+            );
+          }
+
+          const ultimaInseminacao =
+            await buscarUltimaInseminacao(
+              animal.id!
+            );
+
+          if (!ultimaInseminacao) {
+            throw new Error(
+              "Não foi encontrada uma inseminação anterior para calcular a previsão do parto."
+            );
+          }
+
+          const dataPrevista =
+            calcularDataPrevistaParto(
+              ultimaInseminacao.dataEvento,
+              animal.especie
+            );
+
+          const lembreteExistente =
+            await buscarLembreteParto(
+              animal.id!
+            );
+
+          if (!lembreteExistente) {
+            await db.lembretes.add({
+              animalId:
+                animal.id!,
+
+              eventoOrigemId:
+                eventoId,
+
+              tipo:
+                "Parto Previsto",
+
+              titulo:
+                `Parto previsto - ${animal.identificacao}`,
+
+              descricao:
+                `Previsão de parto calculada automaticamente a partir da inseminação registrada para ${animal.especie}.`,
+
+              prioridade:
+                calcularPrioridade(
+                  dataPrevista
+                ),
+
+              dataPrevista,
+
+              status:
+                "Pendente",
+
+              origem:
+                "Evento",
+
+              concluido:
+                false,
+
+              dataCadastro:
+                agoraISO,
+
+              dataAtualizacao:
+                agoraISO,
+            });
+          }
+        }
+
+        /* ---------------------------------------------------
+           PARTO
+           --------------------------------------------------- */
+
+        if (
+          evento.tipoEvento ===
+          "Parto"
+        ) {
+          if (
+            possuiControleReprodutivo(
+              animal
+            )
+          ) {
+            // Se for de corte, não força como 'Lactante'
+            const ehCorte = animal.aptidao === "Corte";
+            const novaLactacao = ehCorte ? "Não se aplica" : "Lactante";
+
+            await db.animals.update(
+              animal.id!,
+              {
+                categoria: "Vaca/Matriz", // Promove de Novilha/Bezerra para Vaca no 1º parto
+                situacaoGestacional: "Não gestante",
+                situacaoLactacao: novaLactacao,
+                dataAtualizacao: agoraISO,
+              }
+            );
+          }
+
+          const lembreteParto =
+            await buscarLembreteParto(
+              animal.id!
+            );
+
+          if (
+            lembreteParto?.id
+          ) {
+            await db.lembretes.update(
+              lembreteParto.id,
+              {
+                status:
+                  "Concluído",
+
+                concluido:
+                  true,
+
+                dataConclusao:
+                  agoraISO.slice(0, 10),
+
+                dataAtualizacao:
+                  agoraISO,
+              }
+            );
+          }
+        }
+
+        /* ---------------------------------------------------
+           PERDA GESTACIONAL
+           --------------------------------------------------- */
+
+        if (
+          evento.tipoEvento ===
+          "Perda Gestacional"
+        ) {
+          if (
+            possuiControleReprodutivo(
+              animal
+            )
+          ) {
+            await db.animals.update(
+              animal.id!,
+              {
+                situacaoGestacional:
+                  "Não gestante",
+                dataAtualizacao: agoraISO,
+              }
+            );
+          }
+
+          const lembreteParto =
+            await buscarLembreteParto(
+              animal.id!
+            );
+
+          if (
+            lembreteParto?.id
+          ) {
+            await db.lembretes.update(
+              lembreteParto.id,
+              {
+                status:
+                  "Cancelado",
+
+                concluido:
+                  false,
+
+                dataAtualizacao:
+                  agoraISO,
+              }
+            );
+          }
+        }
+
+        /* ---------------------------------------------------
+           AJUSTE DE LACTAÇÃO
+           --------------------------------------------------- */
+
+        if (
+          evento.tipoEvento ===
+          "Ajuste de Lactação"
+        ) {
+          const novaSituacao =
+            evento.detalhes
+              ?.situacaoLactacao;
+
+          if (
+            novaSituacao !==
+              "Lactante" &&
+            novaSituacao !==
+              "Seca" &&
+            novaSituacao !==
+              "Não se aplica"
+          ) {
+            throw new Error(
+              "Selecione uma situação de lactação válida."
+            );
+          }
+
+          await db.animals.update(
+            animal.id!,
+            {
+              situacaoLactacao:
+                novaSituacao,
+              dataAtualizacao: agoraISO,
+            }
+          );
+        }
+
+        /* ---------------------------------------------------
+           INDUÇÃO DE LACTAÇÃO
+           --------------------------------------------------- */
+
+        if (
+          evento.tipoEvento ===
+          "Indução de Lactação"
+        ) {
+          await db.animals.update(
+            animal.id!,
+            {
+              situacaoLactacao:
+                "Lactante",
+              dataAtualizacao: agoraISO,
+            }
+          );
+        }
+
+        /* ---------------------------------------------------
+           PESAGEM
+           --------------------------------------------------- */
+
+        if (
+          evento.tipoEvento ===
+            "Pesagem" &&
+          evento.detalhes?.peso !=
+            null
+        ) {
+          await db.animals.update(
+            animal.id!,
+            {
+              peso:
+                evento.detalhes.peso,
+              dataAtualizacao: agoraISO,
+            }
+          );
+        }
+
+        /* ---------------------------------------------------
+           VENDA
+           --------------------------------------------------- */
+
+        if (
+          evento.tipoEvento ===
+          "Venda"
+        ) {
+          await db.animals.update(
+            animal.id!,
+            {
+              status:
+                "Vendido",
+              dataAtualizacao: agoraISO,
+            }
+          );
+        }
+
+        /* ---------------------------------------------------
+           TRANSFERÊNCIA
+           --------------------------------------------------- */
+
+        if (
+          evento.tipoEvento ===
+          "Transferência"
+        ) {
+          await db.animals.update(
+            animal.id!,
+            {
+              status:
+                "Transferido",
+
+              localizacao:
+                evento.detalhes
+                  ?.destino,
+              dataAtualizacao: agoraISO,
+            }
+          );
+        }
+
+        /* ---------------------------------------------------
+           ÓBITO
+           --------------------------------------------------- */
+
+        if (
+          evento.tipoEvento ===
+          "Óbito"
+        ) {
+          await db.animals.update(
+            animal.id!,
+            {
+              status:
+                "Óbito",
+              dataAtualizacao: agoraISO,
+            }
+          );
+        }
+
+        return eventoId;
+      }
+    );
+  },
+
+  async excluir(
+    id: number
+  ): Promise<void> {
+    await db.transaction(
+      "rw",
+      db.eventos,
+      db.lembretes,
+      async () => {
+        await db.lembretes
+          .where("eventoOrigemId")
+          .equals(id)
+          .delete();
+
+        await db.eventos.delete(id);
+      }
+    );
+  },
+};

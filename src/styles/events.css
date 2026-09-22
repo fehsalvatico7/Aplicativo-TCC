@@ -1,0 +1,81 @@
+.event-reminder-card {
+  margin-bottom: 24px;
+  border: 1px solid #dce8e2;
+  background: #fbfdfc;
+}
+
+.event-reminder-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  margin-bottom: 22px;
+}
+
+.event-reminder-header h2 {
+  margin: 3px 0 4px;
+  color: #20362c;
+  font-size: 1.15rem;
+}
+
+.event-reminder-header p {
+  margin: 0;
+  color: #718077;
+  font-size: 0.9rem;
+}
+
+.event-reminder-icon {
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border-radius: 12px;
+  background: #e9f5ef;
+  color: #267957;
+}
+
+.secondary-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid #cdded5;
+  border-radius: 10px;
+  background: #fff;
+  color: #315347;
+  font-family: inherit;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background 0.18s ease,
+    border-color 0.18s ease,
+    transform 0.18s ease;
+}
+
+.secondary-button:hover {
+  background: #f4f8f6;
+  border-color: #a9c2b5;
+}
+
+.secondary-button:active {
+  transform: translateY(1px);
+}
+
+.event-reminder-card .form-actions {
+  justify-content: flex-end;
+}
+
+@media (max-width: 700px) {
+  .page-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .secondary-button {
+    width: 100%;
+  }
+}
