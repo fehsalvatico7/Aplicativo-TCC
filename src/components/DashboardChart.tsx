@@ -195,11 +195,7 @@ export default function DashboardChart({
   const monthlyEvents =
     getMonthlyEvents(eventos);
 
-  /*
-   * Se estivermos olhando outra
-   * espécie especificamente, não
-   * exibimos indicadores bovinos.
-   */
+
 
   const mostrarReproducaoBovina =
     especieSelecionada === "Todas" ||

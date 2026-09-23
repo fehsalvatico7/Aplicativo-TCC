@@ -46,12 +46,7 @@ export default function Sidebar({
       title: "Relatórios",
       icon: <ChartColumn size={22} />,
       path: "/relatorios",
-    },
-    {
-      title: "Configurações",
-      icon: <Settings size={22} />,
-      path: "/configuracoes",
-    },
+    }
   ];
 
   function handleMenuClick() {

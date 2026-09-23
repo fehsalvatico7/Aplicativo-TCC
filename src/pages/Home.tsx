@@ -87,6 +87,7 @@ export default function Home() {
       <div className="dashboard-row">
         <HerdSummary
           animals={data.animals}
+          especieSelecionada={filters.especie}
         />
 
         <SmartAlerts

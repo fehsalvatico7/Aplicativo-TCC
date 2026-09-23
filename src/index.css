@@ -40,3 +40,138 @@
     z-index: 20;
   }
 }
+/* =========================================
+   RESUMO DO REBANHO - DISTRIBUIÇÃO POR IDADE
+   ========================================= */
+
+.age-summary {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid #e5e9e6;
+}
+
+.age-summary-heading {
+  margin-bottom: 14px;
+}
+
+.age-summary-heading h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: #24312b;
+}
+
+.age-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0;
+  width: 100%;
+}
+
+.age-summary-card {
+  min-width: 0;
+  padding: 4px 14px;
+  border: 0;
+  border-left: 1px solid #e5e9e6;
+  border-radius: 0;
+  background: transparent;
+}
+
+.age-summary-card:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+
+.age-summary-card:last-child {
+  padding-right: 0;
+}
+
+.age-summary-label {
+  display: block;
+  margin-bottom: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #68746e;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.age-summary-total {
+  display: block;
+  margin: 0 0 8px;
+  font-size: 25px;
+  line-height: 1;
+  font-weight: 750;
+  color: #173f31;
+}
+
+.age-summary-sex {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  font-size: 11px;
+  color: #69756f;
+}
+
+.age-sex {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.age-sex-dot {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 7px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.age-sex.females .age-sex-dot {
+  background: #e88bb5;
+}
+
+.age-sex.males .age-sex-dot {
+  background: #6ea8dc;
+}
+
+
+/* =========================================
+   RESPONSIVIDADE
+   ========================================= */
+
+@media (max-width: 600px) {
+  .age-summary-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .age-summary-card {
+    padding: 4px 8px;
+  }
+
+  .age-summary-card:first-child {
+    padding-left: 0;
+  }
+
+  .age-summary-card:last-child {
+    padding-right: 0;
+  }
+
+  .age-summary-label {
+    font-size: 10px;
+  }
+
+  .age-summary-total {
+    font-size: 22px;
+  }
+
+  .age-summary-sex {
+    display: grid;
+    gap: 3px;
+    font-size: 9px;
+  }
+}
