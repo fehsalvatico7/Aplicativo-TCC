@@ -175,3 +175,52 @@
     font-size: 9px;
   }
 }
+
+/* ==========================================
+   DASHBOARD - RESPONSIVIDADE MOBILE
+   ========================================== */
+
+@media (max-width: 768px) {
+  .dashboard-cards {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .dashboard-card {
+    min-height: 100px;
+    height: auto;
+    padding: 16px;
+    border-radius: 16px;
+
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .dashboard-card-icon {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    border-radius: 12px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .dashboard-card-content {
+    min-width: 0;
+  }
+
+  .dashboard-card-title {
+    font-size: 14px;
+    line-height: 1.2;
+    margin-bottom: 4px;
+  }
+
+  .dashboard-card-value {
+    font-size: 26px;
+    line-height: 1;
+  }
+}
