@@ -6,7 +6,6 @@ import {
   CalendarDays,
   Bell,
   ChartColumn,
-  Settings,
   X,
 } from "lucide-react";
 
