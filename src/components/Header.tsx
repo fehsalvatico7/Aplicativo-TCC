@@ -80,9 +80,7 @@ export default function Header({
           <UserCircle2 size={34} />
 
           <div className="user-info">
-            <strong>Fernando</strong>
 
-            <span>Administrador</span>
           </div>
         </div>
       </div>
