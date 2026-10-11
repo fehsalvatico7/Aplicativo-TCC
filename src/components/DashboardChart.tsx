@@ -17,10 +17,6 @@ import {
 import type { Animal } from "../models/Animal";
 import type { Evento } from "../models/Evento";
 
-import {
-  possuiControleReprodutivo,
-} from "../utils/reproduction";
-
 interface DashboardChartProps {
   animals: Animal[];
   eventos: Evento[];
@@ -45,6 +41,22 @@ const COLORS = [
   "#dd6b20",
   "#e53e3e",
 ];
+
+// Espécies não mamíferas que não possuem gestação
+const ESPECIES_NAO_MAMIFERAS = ["Aves", "Galinha", "Peixes", "Abelhas"];
+
+// Espécies com controle de lactação habilitado
+const ESPECIES_COM_LACTACAO = ["Bovino", "Caprino"];
+
+function normalizarTexto(value?: string): string {
+  return (
+    value
+      ?.trim()
+      .toLocaleLowerCase("pt-BR")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "") ?? ""
+  );
+}
 
 function groupValues(
   values: Array<string | null | undefined>
@@ -149,41 +161,56 @@ export default function DashboardChart({
 
   /*
    * ================================
-   * BOVINOS FÊMEAS
+   * FILTRO DE ANIMAIS POR ESPÉCIE
    * ================================
    */
 
-  const bovinosFemeas =
-    animals.filter(
-      possuiControleReprodutivo
-    );
+  const animaisFiltrados =
+    especieSelecionada === "Todas"
+      ? animals
+      : animals.filter(
+          (animal) => animal.especie === especieSelecionada
+        );
 
   /*
    * ================================
-   * SITUAÇÃO GESTACIONAL
+   * SITUAÇÃO GESTACIONAL (Mamíferos)
    * ================================
    */
 
   const gestacaoData = groupValues(
-    bovinosFemeas.map(
-      (animal) =>
-        animal.situacaoGestacional ??
-        "Não gestante"
-    )
+    animaisFiltrados
+      .filter(
+        (animal) =>
+          normalizarTexto(animal.sexo) === "femea" ||
+          animal.situacaoGestacional
+      )
+      .map(
+        (animal) =>
+          animal.situacaoGestacional ??
+          "Não gestante"
+      )
   );
 
   /*
    * ================================
-   * LACTAÇÃO
+   * LACTAÇÃO (Apenas Bovinos e Caprinos fêmeas)
    * ================================
    */
 
   const lactacaoData = groupValues(
-    bovinosFemeas.map(
-      (animal) =>
-        animal.situacaoLactacao ??
-        "Seca"
-    )
+    animaisFiltrados
+      .filter((animal) => {
+        const ehEspecieLactante = ESPECIES_COM_LACTACAO.includes(animal.especie);
+        const ehFemea = normalizarTexto(animal.sexo) === "femea";
+
+        return (ehEspecieLactante && ehFemea) || animal.situacaoLactacao;
+      })
+      .map(
+        (animal) =>
+          animal.situacaoLactacao ??
+          "Seca"
+      )
   );
 
   /*
@@ -195,11 +222,18 @@ export default function DashboardChart({
   const monthlyEvents =
     getMonthlyEvents(eventos);
 
+  /*
+   * ================================
+   * CONTROLE DE EXIBIÇÃO
+   * ================================
+   */
 
+  const exibirAnaliseGestacional =
+    !ESPECIES_NAO_MAMIFERAS.includes(especieSelecionada);
 
-  const mostrarReproducaoBovina =
+  const exibirAnaliseLactacao =
     especieSelecionada === "Todas" ||
-    especieSelecionada === "Bovino";
+    ESPECIES_COM_LACTACAO.includes(especieSelecionada);
 
   return (
     <section className="dashboard-charts">
@@ -236,23 +270,23 @@ export default function DashboardChart({
                 height={300}
               >
                 <PieChart>
-                 <Pie
-  data={speciesData}
-  dataKey="value"
-  nameKey="name"
-  cx="50%"
-  cy="50%"
-  outerRadius={90}
-  stroke="#ffffff"
-  strokeWidth={2}
->
-  {speciesData.map((item, index) => (
-    <Cell
-      key={`${item.name}-${index}`}
-      fill={COLORS[index % COLORS.length]}
-    />
-  ))}
-</Pie>
+                  <Pie
+                    data={speciesData}
+                    dataKey="value"
+                    nameKey="name"
+                    cx="50%"
+                    cy="50%"
+                    outerRadius={90}
+                    stroke="#ffffff"
+                    strokeWidth={2}
+                  >
+                    {speciesData.map((item, index) => (
+                      <Cell
+                        key={`${item.name}-${index}`}
+                        fill={COLORS[index % COLORS.length]}
+                      />
+                    ))}
+                  </Pie>
 
                   <Tooltip />
 
@@ -396,14 +430,13 @@ export default function DashboardChart({
             SITUAÇÃO GESTACIONAL
         ========================== */}
 
-        {mostrarReproducaoBovina && (
+        {exibirAnaliseGestacional && (
           <article className="chart-card">
             <h3>
               Situação gestacional
             </h3>
 
-            {gestacaoData.length >
-            0 ? (
+            {gestacaoData.length > 0 ? (
               <div className="chart-container">
                 <ResponsiveContainer
                   width="100%"
@@ -457,7 +490,7 @@ export default function DashboardChart({
               </div>
             ) : (
               <EmptyChartMessage
-                message="Nenhuma bovina disponível para análise gestacional."
+                message="Nenhum animal disponível para análise gestacional."
               />
             )}
           </article>
@@ -467,7 +500,7 @@ export default function DashboardChart({
             LACTAÇÃO
         ========================== */}
 
-        {mostrarReproducaoBovina && (
+        {exibirAnaliseLactacao && (
           <article className="chart-card">
             <h3>
               Situação de lactação
@@ -527,7 +560,7 @@ export default function DashboardChart({
               </div>
             ) : (
               <EmptyChartMessage
-                message="Nenhuma bovina disponível para análise de lactação."
+                message="Nenhuma fêmea disponível para análise de lactação."
               />
             )}
           </article>

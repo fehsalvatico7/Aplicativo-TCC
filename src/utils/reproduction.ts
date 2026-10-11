@@ -13,10 +13,12 @@ function normalizar(value?: string): string {
 export function possuiControleReprodutivo(
   animal: Pick<Animal, "especie" | "sexo">
 ): boolean {
-  return (
-    normalizar(animal.especie) === "bovino" &&
-    normalizar(animal.sexo) === "femea"
-  );
+  const especie = normalizar(animal.especie);
+  const sexo = normalizar(animal.sexo);
+
+  const especiesComControle = ["bovino", "caprino"];
+
+  return especiesComControle.includes(especie) && sexo === "femea";
 }
 
 export function podeInseminar(

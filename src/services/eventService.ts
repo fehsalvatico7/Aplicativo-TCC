@@ -12,6 +12,12 @@ import {
 } from "../utils/reproduction";
 
 /* =========================================================
+   ESPÉCIES SUPORTADAS PARA CONTROLE DE LACTAÇÃO
+   ========================================================= */
+
+const ESPECIES_COM_LACTACAO = ["Bovino", "Caprino"];
+
+/* =========================================================
    FUNÇÕES AUXILIARES
    ========================================================= */
 
@@ -27,6 +33,10 @@ function normalizarTexto(value?: string): string {
 
 function ehFemea(sexo?: string): boolean {
   return normalizarTexto(sexo) === "femea";
+}
+
+function suportaLactacao(especie: string, sexo?: string): boolean {
+  return ESPECIES_COM_LACTACAO.includes(especie) && ehFemea(sexo);
 }
 
 /* =========================================================
@@ -123,6 +133,33 @@ async function buscarLembreteParto(
           "Pendente"
     )
     .first();
+}
+
+/* =========================================================
+   CANCELAR TODOS OS LEMBRETES PENDENTES DO ANIMAL
+   ========================================================= */
+
+async function cancelarLembretesPendentes(
+  animalId: number,
+  motivo: string,
+  agoraISO: string
+) {
+  const lembretesPendentes = await db.lembretes
+    .where("animalId")
+    .equals(animalId)
+    .filter((lembrete) => lembrete.status === "Pendente")
+    .toArray();
+
+  for (const lembrete of lembretesPendentes) {
+    await db.lembretes.update(lembrete.id!, {
+      status: "Cancelado",
+      concluido: false,
+      descricao: lembrete.descricao
+        ? `${lembrete.descricao} (${motivo})`
+        : motivo,
+      dataAtualizacao: agoraISO,
+    });
+  }
 }
 
 /* =========================================================
@@ -256,7 +293,7 @@ async function validarEvento(
       !podeRegistrarParto(animal)
     ) {
       throw new Error(
-        "O parto só pode ser registrado para uma bovina com gestação confirmada."
+        "O parto só pode ser registrado para fêmeas com gestação confirmada."
       );
     }
 
@@ -298,11 +335,9 @@ async function validarEvento(
     tipo ===
     "Ajuste de Lactação"
   ) {
-    if (
-      !possuiControleReprodutivo(animal)
-    ) {
+    if (!suportaLactacao(animal.especie, animal.sexo)) {
       throw new Error(
-        "O ajuste de lactação está disponível apenas para bovinos fêmeas."
+        "O ajuste de lactação está disponível apenas para fêmeas das espécies Bovino e Caprino."
       );
     }
 
@@ -317,11 +352,9 @@ async function validarEvento(
     tipo ===
     "Indução de Lactação"
   ) {
-    if (
-      !possuiControleReprodutivo(animal)
-    ) {
+    if (!suportaLactacao(animal.especie, animal.sexo)) {
       throw new Error(
-        "A indução de lactação está disponível apenas para bovinos fêmeas."
+        "A indução de lactação está disponível apenas para fêmeas das espécies Bovino e Caprino."
       );
     }
 
@@ -495,25 +528,20 @@ export const eventService = {
           evento.tipoEvento ===
           "Parto"
         ) {
-          if (
-            possuiControleReprodutivo(
-              animal
-            )
-          ) {
-            // Se for de corte, não força como 'Lactante'
-            const ehCorte = animal.aptidao === "Corte";
-            const novaLactacao = ehCorte ? "Não se aplica" : "Lactante";
+          const eLactanteDefato = ESPECIES_COM_LACTACAO.includes(animal.especie);
+          const ehCorte = animal.aptidao === "Corte";
+          
+          const novaLactacao = (!eLactanteDefato || ehCorte) ? "Não se aplica" : "Lactante";
 
-            await db.animals.update(
-              animal.id!,
-              {
-                categoria: "Vaca/Matriz", // Promove de Novilha/Bezerra para Vaca no 1º parto
-                situacaoGestacional: "Não gestante",
-                situacaoLactacao: novaLactacao,
-                dataAtualizacao: agoraISO,
-              }
-            );
-          }
+          await db.animals.update(
+            animal.id!,
+            {
+              categoria: "Vaca/Matriz",
+              situacaoGestacional: "Não gestante",
+              situacaoLactacao: novaLactacao,
+              dataAtualizacao: agoraISO,
+            }
+          );
 
           const lembreteParto =
             await buscarLembreteParto(
@@ -550,20 +578,14 @@ export const eventService = {
           evento.tipoEvento ===
           "Perda Gestacional"
         ) {
-          if (
-            possuiControleReprodutivo(
-              animal
-            )
-          ) {
-            await db.animals.update(
-              animal.id!,
-              {
-                situacaoGestacional:
-                  "Não gestante",
-                dataAtualizacao: agoraISO,
-              }
-            );
-          }
+          await db.animals.update(
+            animal.id!,
+            {
+              situacaoGestacional:
+                "Não gestante",
+              dataAtualizacao: agoraISO,
+            }
+          );
 
           const lembreteParto =
             await buscarLembreteParto(
@@ -678,6 +700,12 @@ export const eventService = {
               dataAtualizacao: agoraISO,
             }
           );
+
+          await cancelarLembretesPendentes(
+            animal.id!,
+            "Cancelado automaticamente devido à venda do animal",
+            agoraISO
+          );
         }
 
         /* ---------------------------------------------------
@@ -700,6 +728,12 @@ export const eventService = {
               dataAtualizacao: agoraISO,
             }
           );
+
+          await cancelarLembretesPendentes(
+            animal.id!,
+            "Cancelado automaticamente devido à transferência do animal",
+            agoraISO
+          );
         }
 
         /* ---------------------------------------------------
@@ -713,10 +747,17 @@ export const eventService = {
           await db.animals.update(
             animal.id!,
             {
-              status:
-                "Óbito",
+              status: "Óbito",
+              situacaoGestacional: "Não gestante",
+              situacaoLactacao: "Seca",
               dataAtualizacao: agoraISO,
             }
+          );
+
+          await cancelarLembretesPendentes(
+            animal.id!,
+            "Cancelado automaticamente devido ao óbito do animal",
+            agoraISO
           );
         }
 

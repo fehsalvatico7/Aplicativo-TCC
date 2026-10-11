@@ -76,13 +76,7 @@ export default function Header({
           )}
         </button>
 
-        <div className="user">
-          <UserCircle2 size={34} />
 
-          <div className="user-info">
-
-          </div>
-        </div>
       </div>
     </header>
   );

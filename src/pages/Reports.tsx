@@ -33,12 +33,6 @@ type TipoRelatorio =
 
 /**
  * Calcula a idade atual do animal a partir da data de nascimento.
- *
- * Exemplos:
- *  - 8 meses
- *  - 1 ano e 7 meses
- *  - 4 anos e 6 meses
- *  - 12 anos
  */
 function calcularIdade(dataNascimento?: string): string {
   if (!dataNascimento) {
@@ -53,31 +47,24 @@ function calcularIdade(dataNascimento?: string): string {
 
   const hoje = new Date();
 
-  // Evita idade negativa caso exista uma data de nascimento futura.
   if (nascimento > hoje) {
     return "—";
   }
 
-  let anos =
-    hoje.getFullYear() - nascimento.getFullYear();
+  let anos = hoje.getFullYear() - nascimento.getFullYear();
+  let meses = hoje.getMonth() - nascimento.getMonth();
 
-  let meses =
-    hoje.getMonth() - nascimento.getMonth();
-
-  const diaAindaNaoChegou =
-    hoje.getDate() < nascimento.getDate();
+  const diaAindaNaoChegou = hoje.getDate() < nascimento.getDate();
 
   if (meses < 0 || (meses === 0 && diaAindaNaoChegou)) {
     anos -= 1;
     meses += 12;
   }
 
-  // Animal com menos de um ano.
   if (anos === 0) {
     if (meses === 0) {
       const dias = Math.floor(
-        (hoje.getTime() - nascimento.getTime()) /
-          (1000 * 60 * 60 * 24)
+        (hoje.getTime() - nascimento.getTime()) / (1000 * 60 * 60 * 24)
       );
 
       if (dias <= 1) {
@@ -87,57 +74,25 @@ function calcularIdade(dataNascimento?: string): string {
       return `${dias} dias`;
     }
 
-    return meses === 1
-      ? "1 mês"
-      : `${meses} meses`;
+    return meses === 1 ? "1 mês" : `${meses} meses`;
   }
 
-  // Idade exata em anos.
   if (meses === 0) {
-    return anos === 1
-      ? "1 ano"
-      : `${anos} anos`;
+    return anos === 1 ? "1 ano" : `${anos} anos`;
   }
 
-  // Anos + meses.
-  const textoAnos =
-    anos === 1
-      ? "1 ano"
-      : `${anos} anos`;
-
-  const textoMeses =
-    meses === 1
-      ? "1 mês"
-      : `${meses} meses`;
+  const textoAnos = anos === 1 ? "1 ano" : `${anos} anos`;
+  const textoMeses = meses === 1 ? "1 mês" : `${meses} meses`;
 
   return `${textoAnos} e ${textoMeses}`;
 }
 
 export default function Reports() {
-  const [
-    tipoRelatorio,
-    setTipoRelatorio,
-  ] = useState<TipoRelatorio>("rebanho");
-
-  const [
-    especie,
-    setEspecie,
-  ] = useState("Todas");
-
-  const [
-    status,
-    setStatus,
-  ] = useState("Ativo");
-
-  const [
-    dataInicio,
-    setDataInicio,
-  ] = useState("");
-
-  const [
-    dataFim,
-    setDataFim,
-  ] = useState("");
+  const [tipoRelatorio, setTipoRelatorio] = useState<TipoRelatorio>("rebanho");
+  const [especie, setEspecie] = useState("Todas");
+  const [status, setStatus] = useState("Ativo");
+  const [dataInicio, setDataInicio] = useState("");
+  const [dataFim, setDataFim] = useState("");
 
   // ==========================================================
   // DADOS
@@ -175,9 +130,7 @@ export default function Reports() {
           .map((animal) => animal.especie)
           .filter(Boolean)
       )
-    ).sort((a, b) =>
-      a.localeCompare(b, "pt-BR")
-    );
+    ).sort((a, b) => a.localeCompare(b, "pt-BR"));
   }, [animals]);
 
   // ==========================================================
@@ -188,12 +141,10 @@ export default function Reports() {
     return animals
       .filter((animal) => {
         const especieOk =
-          especie === "Todas" ||
-          animal.especie === especie;
+          especie === "Todas" || animal.especie === especie;
 
         const statusOk =
-          status === "Todos" ||
-          animal.status === status;
+          status === "Todos" || animal.status === status;
 
         return especieOk && statusOk;
       })
@@ -206,6 +157,23 @@ export default function Reports() {
   }, [animals, especie, status]);
 
   // ==========================================================
+  // CONTAGEM DE ANIMAIS POR ESPÉCIE
+  // ==========================================================
+
+  const totaisPorEspecie = useMemo(() => {
+    const contagem: Record<string, number> = {};
+
+    animaisFiltrados.forEach((animal) => {
+      const esp = animal.especie || "Não informada";
+      contagem[esp] = (contagem[esp] || 0) + 1;
+    });
+
+    return Object.entries(contagem).sort((a, b) =>
+      a[0].localeCompare(b[0], "pt-BR")
+    );
+  }, [animaisFiltrados]);
+
+  // ==========================================================
   // IDS DOS ANIMAIS FILTRADOS
   // ==========================================================
 
@@ -213,10 +181,7 @@ export default function Reports() {
     return new Set<number>(
       animaisFiltrados
         .filter(
-          (
-            animal
-          ): animal is Animal & { id: number } =>
-            animal.id !== undefined
+          (animal): animal is Animal & { id: number } => animal.id !== undefined
         )
         .map((animal) => animal.id)
     );
@@ -229,41 +194,24 @@ export default function Reports() {
   const eventosFiltrados = useMemo(() => {
     return eventos
       .filter((evento) => {
-        if (
-          !idsAnimaisFiltrados.has(
-            evento.animalId
-          )
-        ) {
+        if (!idsAnimaisFiltrados.has(evento.animalId)) {
           return false;
         }
 
-        if (
-          dataInicio &&
-          evento.dataEvento < dataInicio
-        ) {
+        if (dataInicio && evento.dataEvento < dataInicio) {
           return false;
         }
 
-        if (
-          dataFim &&
-          evento.dataEvento > dataFim
-        ) {
+        if (dataFim && evento.dataEvento > dataFim) {
           return false;
         }
 
         return true;
       })
       .sort((a, b) =>
-        (b.dataEvento ?? "").localeCompare(
-          a.dataEvento ?? ""
-        )
+        (b.dataEvento ?? "").localeCompare(a.dataEvento ?? "")
       );
-  }, [
-    eventos,
-    idsAnimaisFiltrados,
-    dataInicio,
-    dataFim,
-  ]);
+  }, [eventos, idsAnimaisFiltrados, dataInicio, dataFim]);
 
   // ==========================================================
   // MAPA DOS ANIMAIS PELO ID
@@ -289,34 +237,22 @@ export default function Reports() {
     const mapa = new Map<number, string>();
 
     eventos.forEach((evento) => {
-      if (
-        evento.animalId === undefined ||
-        !evento.dataEvento
-      ) {
+      if (evento.animalId === undefined || !evento.dataEvento) {
         return;
       }
 
       const ehSecagem =
-        evento.tipoEvento ===
-          "Ajuste de Lactação" &&
-        evento.detalhes?.situacaoLactacao ===
-          "Seca";
+        evento.tipoEvento === "Ajuste de Lactação" &&
+        evento.detalhes?.situacaoLactacao === "Seca";
 
       if (!ehSecagem) {
         return;
       }
 
-      const dataAtual =
-        mapa.get(evento.animalId);
+      const dataAtual = mapa.get(evento.animalId);
 
-      if (
-        !dataAtual ||
-        evento.dataEvento > dataAtual
-      ) {
-        mapa.set(
-          evento.animalId,
-          evento.dataEvento
-        );
+      if (!dataAtual || evento.dataEvento > dataAtual) {
+        mapa.set(evento.animalId, evento.dataEvento);
       }
     });
 
@@ -327,61 +263,46 @@ export default function Reports() {
   // INDICADORES
   // ==========================================================
 
-  const totalAtivos =
-    animaisFiltrados.filter(
-      (animal) => animal.status === "Ativo"
-    ).length;
+  const totalAtivos = animaisFiltrados.filter(
+    (animal) => animal.status === "Ativo"
+  ).length;
 
-  const totalFemeas =
-    animaisFiltrados.filter(
-      (animal) => animal.sexo === "Fêmea"
-    ).length;
+  const totalFemeas = animaisFiltrados.filter(
+    (animal) => animal.sexo === "Fêmea"
+  ).length;
 
-  const totalMachos =
-    animaisFiltrados.filter(
-      (animal) => animal.sexo === "Macho"
-    ).length;
+  const totalMachos = animaisFiltrados.filter(
+    (animal) => animal.sexo === "Macho"
+  ).length;
 
-  const totalPrenhes =
-    animaisFiltrados.filter(
-      (animal) =>
-        animal.situacaoGestacional === "Prenha"
-    ).length;
+  const totalPrenhes = animaisFiltrados.filter(
+    (animal) => animal.situacaoGestacional === "Prenha"
+  ).length;
 
-  const totalLactantes =
-    animaisFiltrados.filter(
-      (animal) =>
-        possuiControleReprodutivo(animal) &&
-        animal.situacaoLactacao === "Lactante"
-    ).length;
+  const totalLactantes = animaisFiltrados.filter(
+    (animal) =>
+      possuiControleReprodutivo(animal) &&
+      animal.situacaoLactacao === "Lactante"
+  ).length;
 
-  const vacasComControle =
-    animaisFiltrados.filter((animal) =>
-      possuiControleReprodutivo(animal)
-    );
+  const vacasComControle = animaisFiltrados.filter((animal) =>
+    possuiControleReprodutivo(animal)
+  );
 
-  const totalVacasSecas =
-    vacasComControle.filter(
-      (animal) =>
-        animal.situacaoLactacao === "Seca"
-    ).length;
+  const totalVacasSecas = vacasComControle.filter(
+    (animal) => animal.situacaoLactacao === "Seca"
+  ).length;
 
   const percentualVacasSecas =
     vacasComControle.length > 0
-      ? (totalVacasSecas /
-          vacasComControle.length) *
-        100
+      ? (totalVacasSecas / vacasComControle.length) * 100
       : 0;
 
-  const lembretesPendentes =
-    lembretes.filter(
-      (lembrete) =>
-        lembrete.status === "Pendente" &&
-        (!lembrete.animalId ||
-          idsAnimaisFiltrados.has(
-            lembrete.animalId
-          ))
-    ).length;
+  const lembretesPendentes = lembretes.filter(
+    (lembrete) =>
+      lembrete.status === "Pendente" &&
+      (!lembrete.animalId || idsAnimaisFiltrados.has(lembrete.animalId))
+  ).length;
 
   // ==========================================================
   // IMPRESSÃO E PDF
@@ -392,10 +313,7 @@ export default function Reports() {
   }
 
   function baixarPDF() {
-    const elemento =
-      document.querySelector<HTMLElement>(
-        ".printable-report"
-      );
+    const elemento = document.querySelector<HTMLElement>(".printable-report");
 
     if (!elemento) {
       return;
@@ -403,10 +321,9 @@ export default function Reports() {
 
     const opcoes = {
       margin: 8,
-      filename:
-        `relatorio-${tipoRelatorio}-${new Date()
-          .toISOString()
-          .slice(0, 10)}.pdf`,
+      filename: `relatorio-${tipoRelatorio}-${new Date()
+        .toISOString()
+        .slice(0, 10)}.pdf`,
       image: {
         type: "jpeg" as const,
         quality: 0.98,
@@ -422,29 +339,19 @@ export default function Reports() {
       },
     };
 
-    html2pdf()
-      .set(opcoes)
-      .from(elemento)
-      .save();
+    html2pdf().set(opcoes).from(elemento).save();
   }
 
   return (
     <main className="page reports-page">
-      {/* ======================================================
-          CABEÇALHO
-          ====================================================== */}
-
+      {/* CABEÇALHO */}
       <div className="page-header no-print">
         <div>
-          <span className="eyebrow">
-            Gestão e análise
-          </span>
-
+          <span className="eyebrow">Gestão e análise</span>
           <h1>Relatórios</h1>
-
           <p>
-            Consulte, imprima e exporte informações
-            do rebanho e do histórico de eventos.
+            Consulte, imprima e exporte informações do rebanho e do histórico
+            de eventos.
           </p>
         </div>
 
@@ -475,10 +382,7 @@ export default function Reports() {
         </div>
       </div>
 
-      {/* ======================================================
-          ABAS
-          ====================================================== */}
-
+      {/* ABAS */}
       <section className="report-type-tabs no-print">
         <button
           type="button"
@@ -487,9 +391,7 @@ export default function Reports() {
               ? "report-tab active"
               : "report-tab"
           }
-          onClick={() =>
-            setTipoRelatorio("rebanho")
-          }
+          onClick={() => setTipoRelatorio("rebanho")}
         >
           <PawPrint size={18} />
           Rebanho
@@ -502,38 +404,26 @@ export default function Reports() {
               ? "report-tab active"
               : "report-tab"
           }
-          onClick={() =>
-            setTipoRelatorio("eventos")
-          }
+          onClick={() => setTipoRelatorio("eventos")}
         >
           <CalendarDays size={18} />
           Eventos
         </button>
       </section>
 
-      {/* ======================================================
-          FILTROS
-          ====================================================== */}
-
+      {/* FILTROS */}
       <section className="reports-filters no-print">
         <div className="field">
           <span>Espécie</span>
 
           <select
             value={especie}
-            onChange={(event) =>
-              setEspecie(event.target.value)
-            }
+            onChange={(event) => setEspecie(event.target.value)}
           >
-            <option value="Todas">
-              Todas
-            </option>
+            <option value="Todas">Todas</option>
 
             {especies.map((item) => (
-              <option
-                key={item}
-                value={item}
-              >
+              <option key={item} value={item}>
                 {item}
               </option>
             ))}
@@ -545,29 +435,13 @@ export default function Reports() {
 
           <select
             value={status}
-            onChange={(event) =>
-              setStatus(event.target.value)
-            }
+            onChange={(event) => setStatus(event.target.value)}
           >
-            <option value="Todos">
-              Todos
-            </option>
-
-            <option value="Ativo">
-              Ativo
-            </option>
-
-            <option value="Vendido">
-              Vendido
-            </option>
-
-            <option value="Transferido">
-              Transferido
-            </option>
-
-            <option value="Óbito">
-              Óbito
-            </option>
+            <option value="Todos">Todos</option>
+            <option value="Ativo">Ativo</option>
+            <option value="Vendido">Vendido</option>
+            <option value="Transferido">Transferido</option>
+            <option value="Óbito">Óbito</option>
           </select>
         </div>
 
@@ -579,11 +453,7 @@ export default function Reports() {
               <input
                 type="date"
                 value={dataInicio}
-                onChange={(event) =>
-                  setDataInicio(
-                    event.target.value
-                  )
-                }
+                onChange={(event) => setDataInicio(event.target.value)}
               />
             </div>
 
@@ -593,21 +463,14 @@ export default function Reports() {
               <input
                 type="date"
                 value={dataFim}
-                onChange={(event) =>
-                  setDataFim(
-                    event.target.value
-                  )
-                }
+                onChange={(event) => setDataFim(event.target.value)}
               />
             </div>
           </>
         )}
       </section>
 
-      {/* ======================================================
-          CARDS DA TELA
-          ====================================================== */}
-
+      {/* CARDS DA TELA */}
       <section className="reports-summary no-print">
         <SummaryCard
           icon={<PawPrint size={20} />}
@@ -654,9 +517,7 @@ export default function Reports() {
         <SummaryCard
           icon={<BarChart3 size={20} />}
           label="Vacas secas (%)"
-          value={`${percentualVacasSecas.toFixed(
-            1
-          )}%`}
+          value={`${percentualVacasSecas.toFixed(1)}%`}
         />
 
         <SummaryCard
@@ -666,25 +527,17 @@ export default function Reports() {
         />
       </section>
 
-      {/* ======================================================
-          RELATÓRIO
-          ====================================================== */}
-
+      {/* RELATÓRIO */}
       {tipoRelatorio === "rebanho" ? (
         <RelatorioRebanho
           animais={animaisFiltrados}
           especie={especie}
           status={status}
-          vacasComControle={
-            vacasComControle.length
-          }
+          vacasComControle={vacasComControle.length}
           totalVacasSecas={totalVacasSecas}
-          percentualVacasSecas={
-            percentualVacasSecas
-          }
-          dataSecagemMap={
-            dataSecagemMap
-          }
+          percentualVacasSecas={percentualVacasSecas}
+          dataSecagemMap={dataSecagemMap}
+          totaisPorEspecie={totaisPorEspecie}
         />
       ) : (
         <RelatorioEventos
@@ -712,6 +565,7 @@ function RelatorioRebanho({
   totalVacasSecas,
   percentualVacasSecas,
   dataSecagemMap,
+  totaisPorEspecie,
 }: {
   animais: Animal[];
   especie: string;
@@ -720,65 +574,104 @@ function RelatorioRebanho({
   totalVacasSecas: number;
   percentualVacasSecas: number;
   dataSecagemMap: Map<number, string>;
+  totaisPorEspecie: Array<[string, number]>;
 }) {
   return (
     <section className="report-card printable-report">
       <div className="report-print-header">
-        <span className="eyebrow">
-          Relatório de rebanho
-        </span>
+        <span className="eyebrow">Relatório de rebanho</span>
 
         <h2>Animais da propriedade</h2>
 
         <div className="report-print-meta">
           <span>
-            Espécie:{" "}
-            <strong>{especie}</strong>
+            Espécie: <strong>{especie}</strong>
           </span>
 
           <span>
-            Status:{" "}
-            <strong>{status}</strong>
+            Status: <strong>{status}</strong>
           </span>
 
           <span>
-            Total:{" "}
-            <strong>{animais.length}</strong>
+            Total: <strong>{animais.length}</strong>
           </span>
         </div>
       </div>
 
-      {/* ======================================================
-          RESUMO DE VACAS SECAS
-          ====================================================== */}
+      {/* RESUMO DE ANIMAIS POR ESPÉCIE */}
+      {totaisPorEspecie.length > 0 && (
+        <div
+          style={{
+            marginTop: "16px",
+            marginBottom: "16px",
+            padding: "12px 16px",
+            backgroundColor: "#f7fafc",
+            borderRadius: "8px",
+            border: "1px solid #e2e8f0",
+          }}
+        >
+          <span
+            style={{
+              fontSize: "13px",
+              fontWeight: 600,
+              color: "#4a5568",
+              textTransform: "uppercase",
+              letterSpacing: "0.05em",
+              display: "block",
+              marginBottom: "8px",
+            }}
+          >
+            Distribuição por Espécie
+          </span>
 
+          <div
+            style={{
+              display: "flex",
+              flexWrap: "wrap",
+              gap: "12px",
+            }}
+          >
+            {totaisPorEspecie.map(([nomeEspecie, quantidade]) => (
+              <div
+                key={nomeEspecie}
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "6px",
+                  padding: "4px 10px",
+                  backgroundColor: "#edf2f7",
+                  borderRadius: "6px",
+                  fontSize: "14px",
+                  color: "#2d3748",
+                }}
+              >
+                <span>{nomeEspecie}:</span>
+                <strong style={{ color: "#2b6cb0" }}>{quantidade}</strong>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* RESUMO DE VACAS SECAS */}
       <div className="report-dry-summary">
         <div>
-          <span>Vacas com controle</span>
-          <strong>
-            {vacasComControle}
-          </strong>
+          <span>Fêmeas produtoras</span>
+          <strong>{vacasComControle}</strong>
         </div>
 
         <div>
-          <span>Vacas secas</span>
-          <strong>
-            {totalVacasSecas}
-          </strong>
+          <span>Fêmeas secas</span>
+          <strong>{totalVacasSecas}</strong>
         </div>
 
         <div>
-          <span>Vacas secas (%)</span>
-          <strong>
-            {percentualVacasSecas.toFixed(1)}%
-          </strong>
+          <span>Fêmeas secas (%)</span>
+          <strong>{percentualVacasSecas.toFixed(1)}%</strong>
         </div>
       </div>
 
-      {/* ======================================================
-          TABELA
-          ====================================================== */}
-
+      {/* TABELA */}
       <div className="table-container">
         <table className="report-table">
           <thead>
@@ -800,104 +693,66 @@ function RelatorioRebanho({
 
           <tbody>
             {animais.map((animal) => {
-              const controle =
-                possuiControleReprodutivo(
-                  animal
-                );
+              const controle = possuiControleReprodutivo(animal);
 
               const dataSecagem =
                 animal.id !== undefined
-                  ? dataSecagemMap.get(
-                      animal.id
-                    )
+                  ? dataSecagemMap.get(animal.id)
                   : undefined;
 
               return (
-                <tr
-                  key={animal.id}
-                >
+                <tr key={animal.id}>
                   <td>
-                    <strong>
-                      {animal.identificacao}
-                    </strong>
+                    <strong>{animal.identificacao}</strong>
                   </td>
 
-                  <td>
-                    {animal.especie}
-                  </td>
+                  <td>{animal.especie}</td>
 
-                  <td>
-                    {animal.raca || "—"}
-                  </td>
+                  <td>{animal.raca || "—"}</td>
 
-                  <td>
-                    {animal.sexo || "—"}
-                  </td>
+                  <td>{animal.sexo || "—"}</td>
 
                   <td>
                     {animal.dataNascimento
-                      ? formatarData(
-                          animal.dataNascimento
-                        )
+                      ? formatarData(animal.dataNascimento)
                       : "—"}
                   </td>
 
-                  {/* NOVA COLUNA: IDADE */}
+                  <td>{calcularIdade(animal.dataNascimento)}</td>
+
                   <td>
-                    {calcularIdade(
-                      animal.dataNascimento
-                    )}
+                    {animal.peso != null ? `${animal.peso} kg` : "—"}
                   </td>
 
                   <td>
-                    {animal.peso != null
-                      ? `${animal.peso} kg`
+                    {controle
+                      ? animal.situacaoGestacional ?? "Não gestante"
                       : "—"}
                   </td>
 
                   <td>
                     {controle
-                      ? animal.situacaoGestacional ??
-                        "Não gestante"
+                      ? animal.situacaoLactacao ?? "Seca"
                       : "—"}
                   </td>
 
                   <td>
-                    {controle
-                      ? animal.situacaoLactacao ??
-                        "Seca"
+                    {controle && dataSecagem
+                      ? formatarData(dataSecagem)
                       : "—"}
                   </td>
 
-                  <td>
-                    {controle &&
-                    dataSecagem
-                      ? formatarData(
-                          dataSecagem
-                        )
-                      : "—"}
-                  </td>
+                  <td>{animal.status}</td>
 
-                  <td>
-                    {animal.status}
-                  </td>
-
-                  <td>
-                    {animal.localizacao ||
-                      "—"}
-                  </td>
+                  <td>{animal.localizacao || "—"}</td>
                 </tr>
               );
             })}
 
             {animais.length === 0 && (
               <tr>
-                <td
-                  colSpan={12}
-                  className="reports-empty"
-                >
-                  Nenhum animal encontrado
-                  para os filtros selecionados.
+                <td colSpan={12} className="reports-empty">
+                  Nenhum animal encontrado para os filtros selecionados.
                 </td>
               </tr>
             )}
@@ -930,44 +785,33 @@ function RelatorioEventos({
   return (
     <section className="report-card printable-report">
       <div className="report-print-header">
-        <span className="eyebrow">
-          Histórico
-        </span>
+        <span className="eyebrow">Histórico</span>
 
         <h2>Eventos registrados</h2>
 
         <div className="report-print-meta">
           <span>
-            Espécie:{" "}
-            <strong>{especie}</strong>
+            Espécie: <strong>{especie}</strong>
           </span>
 
           <span>
-            Status:{" "}
-            <strong>{status}</strong>
+            Status: <strong>{status}</strong>
           </span>
 
           {dataInicio && (
             <span>
-              De:{" "}
-              <strong>
-                {formatarData(dataInicio)}
-              </strong>
+              De: <strong>{formatarData(dataInicio)}</strong>
             </span>
           )}
 
           {dataFim && (
             <span>
-              Até:{" "}
-              <strong>
-                {formatarData(dataFim)}
-              </strong>
+              Até: <strong>{formatarData(dataFim)}</strong>
             </span>
           )}
 
           <span>
-            Total:{" "}
-            <strong>{eventos.length}</strong>
+            Total: <strong>{eventos.length}</strong>
           </span>
         </div>
       </div>
@@ -986,53 +830,29 @@ function RelatorioEventos({
 
           <tbody>
             {eventos.map((evento) => {
-              const animal =
-                animalMap.get(
-                  evento.animalId
-                );
+              const animal = animalMap.get(evento.animalId);
 
               return (
-                <tr
-                  key={evento.id}
-                >
-                  <td>
-                    {formatarData(
-                      evento.dataEvento
-                    )}
-                  </td>
+                <tr key={evento.id}>
+                  <td>{formatarData(evento.dataEvento)}</td>
 
                   <td>
-                    <strong>
-                      {animal?.identificacao ??
-                        "Animal"}
-                    </strong>
+                    <strong>{animal?.identificacao ?? "Animal"}</strong>
                   </td>
 
-                  <td>
-                    {animal?.especie ??
-                      evento.especie ??
-                      "—"}
-                  </td>
+                  <td>{animal?.especie ?? evento.especie ?? "—"}</td>
 
-                  <td>
-                    {evento.tipoEvento}
-                  </td>
+                  <td>{evento.tipoEvento}</td>
 
-                  <td>
-                    {evento.descricao || "—"}
-                  </td>
+                  <td>{evento.descricao || "—"}</td>
                 </tr>
               );
             })}
 
             {eventos.length === 0 && (
               <tr>
-                <td
-                  colSpan={5}
-                  className="reports-empty"
-                >
-                  Nenhum evento encontrado
-                  para os filtros selecionados.
+                <td colSpan={5} className="reports-empty">
+                  Nenhum evento encontrado para os filtros selecionados.
                 </td>
               </tr>
             )}
@@ -1058,9 +878,7 @@ function SummaryCard({
 }) {
   return (
     <article className="report-summary-card">
-      <div className="report-summary-icon">
-        {icon}
-      </div>
+      <div className="report-summary-icon">{icon}</div>
 
       <div>
         <span>{label}</span>
