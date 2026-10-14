@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 
 import "../styles/sidebar.css";
+import logoImg from "../components/imgs/icon.jpeg";
 
 interface SidebarProps {
   open: boolean;
@@ -62,9 +63,9 @@ export default function Sidebar({
           : "sidebar"
       }
     >
-      <div className="sidebar-logo">
+        <div className="sidebar-logo">
         <div className="logo-circle">
-          🐄
+          <img src={logoImg} alt="Logo Gestão Animal" className="logo-icon" />
         </div>
 
         {open && (
