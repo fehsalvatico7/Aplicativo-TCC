@@ -1,3 +1,10 @@
+import type {
+  StatusAnimal,
+  CategoriaAnimal,
+  SituacaoGestacional,
+  SituacaoLactacao,
+} from "./Animal";
+
 export const TIPOS_EVENTO = [
   "Vacinação",
   "Pesagem",
@@ -57,6 +64,26 @@ export interface EventoDetalhes {
   observacoes?: string;
 }
 
+// Valores do cadastro do animal antes de um evento.
+export interface EstadoAnteriorEvento {
+  peso?: number | null;
+  status?: StatusAnimal | null;
+  localizacao?: string | null;
+  categoria?: CategoriaAnimal | null;
+  situacaoGestacional?: SituacaoGestacional | null;
+  situacaoLactacao?: SituacaoLactacao | null;
+}
+
+// Valores que o evento aplicou ao cadastro do animal.
+export interface EstadoAplicadoEvento {
+  peso?: number | null;
+  status?: StatusAnimal | null;
+  localizacao?: string | null;
+  categoria?: CategoriaAnimal | null;
+  situacaoGestacional?: SituacaoGestacional | null;
+  situacaoLactacao?: SituacaoLactacao | null;
+}
+
 export interface Evento {
   id?: number;
   animalId: number;
@@ -65,4 +92,8 @@ export interface Evento {
   dataEvento: string;
   descricao?: string;
   detalhes?: EventoDetalhes;
+
+  // Histórico necessário para restaurar o cadastro na exclusão.
+  estadoAnterior?: EstadoAnteriorEvento;
+  estadoAplicado?: EstadoAplicadoEvento;
 }

@@ -1,3 +1,4 @@
+
 import {
   useEffect,
   useState,
@@ -28,6 +29,27 @@ import { possuiControleReprodutivo } from "../utils/reproduction";
 import AnimalAvatar from "../components/AnimalAvatar";
 
 import "../styles/animalDetails.css";
+
+const NOMES_DETALHES: Record<string, string> = {
+  peso: "Peso",
+  doenca: "Doença",
+  tratamento: "Tratamento",
+  medicamento: "Medicamento",
+  dose: "Dose",
+  responsavel: "Responsável",
+  destino: "Destino",
+  valor: "Valor",
+  causa: "Causa do óbito",
+  reprodutorId: "Identificação do reprodutor",
+  metodo: "Método",
+  resultado: "Resultado",
+  quantidadeFilhotes: "Quantidade de filhotes",
+  tipoPerda: "Tipo de perda",
+  motivo: "Motivo",
+  situacaoLactacao: "Situação da lactação",
+  protocolo: "Protocolo",
+  observacoes: "Observações",
+};
 
 export default function AnimalDetails() {
   const params = useParams();
@@ -276,9 +298,7 @@ export default function AnimalDetails() {
               </>
             )}
           </div>
-          
         </section>
-        
 
         <div className="details-grid">
           <section className="panel">
@@ -321,9 +341,7 @@ export default function AnimalDetails() {
 
               <Item
                 t="Localização"
-                v={
-                  animal.localizacao
-                }
+                v={animal.localizacao}
               />
             </dl>
           </section>
@@ -364,9 +382,7 @@ export default function AnimalDetails() {
                       to={`/animals/${filho.id}`}
                       key={filho.id}
                     >
-                      {
-                        filho.identificacao
-                      }
+                      {filho.identificacao}
                     </Link>
                   )
                 )}
@@ -377,9 +393,7 @@ export default function AnimalDetails() {
           <section className="panel">
             <div className="panel-heading">
               <h2>
-                <HeartPulse
-                  size={20}
-                />
+                <HeartPulse size={20} />
                 Reprodução
               </h2>
             </div>
@@ -392,9 +406,7 @@ export default function AnimalDetails() {
                   </span>
 
                   <strong>
-                    {
-                      situacaoGestacional
-                    }
+                    {situacaoGestacional}
                   </strong>
                 </div>
 
@@ -404,9 +416,7 @@ export default function AnimalDetails() {
                   </span>
 
                   <strong>
-                    {
-                      situacaoLactacao
-                    }
+                    {situacaoLactacao}
                   </strong>
                 </div>
 
@@ -451,12 +461,11 @@ export default function AnimalDetails() {
         </div>
 
         <section className="panel">
-          <div className="panel-heading"> 
+          <div className="panel-heading">
             <h2>
               <Calendar size={20} />
               Timeline de eventos
             </h2>
-            
           </div>
 
           {eventos.length === 0 ? (
@@ -467,8 +476,17 @@ export default function AnimalDetails() {
             </div>
           ) : (
             <div className="timeline">
-              {eventos.map(
-                (evento) => (
+              {eventos.map((evento) => {
+                const detalhes = Object.entries(
+                  evento.detalhes ?? {}
+                ).filter(
+                  ([, valor]) =>
+                    valor !== undefined &&
+                    valor !== null &&
+                    valor !== ""
+                );
+
+                return (
                   <div
                     className="timeline-item"
                     key={evento.id}
@@ -477,9 +495,7 @@ export default function AnimalDetails() {
 
                     <div>
                       <strong>
-                        {
-                          evento.tipoEvento
-                        }
+                        {evento.tipoEvento}
                       </strong>
 
                       <p>
@@ -491,13 +507,40 @@ export default function AnimalDetails() {
                           ? ` • ${evento.descricao}`
                           : ""}
                       </p>
+
+                      {detalhes.length > 0 && (
+                        <div
+                          style={{
+                            marginTop: "10px",
+                            padding: "12px",
+                            borderRadius: "8px",
+                            background: "var(--surface-color, #f5f5f5)",
+                          }}
+                        >
+                          {detalhes.map(
+                            ([chave, valor]) => (
+                              <p
+                                key={chave}
+                                style={{
+                                  margin: "5px 0",
+                                }}
+                              >
+                                <strong>
+                                  {NOMES_DETALHES[chave] ||
+                                    chave}:
+                                </strong>{" "}
+                                {String(valor)}
+                              </p>
+                            )
+                          )}
+                        </div>
+                      )}
                     </div>
                   </div>
-                )
-              )}
+                );
+              })}
             </div>
           )}
-          
         </section>
 
         {animal.observacoes && (
@@ -552,9 +595,7 @@ export default function AnimalDetails() {
 
               <div className="animal-photo-modal-caption">
                 <strong>
-                  {
-                    animal.identificacao
-                  }
+                  {animal.identificacao}
                 </strong>
 
                 <span>

@@ -1,9 +1,14 @@
+
 import { db } from "../database/db";
 
 import type {
   Evento,
   TipoEvento,
+  EstadoAnteriorEvento,
+  EstadoAplicadoEvento,
 } from "../models/Evento";
+
+import type { Animal } from "../models/Animal";
 
 import {
   podeConfirmarGestacao,
@@ -37,6 +42,65 @@ function ehFemea(sexo?: string): boolean {
 
 function suportaLactacao(especie: string, sexo?: string): boolean {
   return ESPECIES_COM_LACTACAO.includes(especie) && ehFemea(sexo);
+}
+
+/* =========================================================
+   CONTROLE DOS ESTADOS ALTERADOS PELOS EVENTOS
+   ========================================================= */
+
+const CAMPOS_RASTREADOS = [
+  "peso",
+  "status",
+  "localizacao",
+  "categoria",
+  "situacaoGestacional",
+  "situacaoLactacao",
+] as const;
+
+type CampoRastreado =
+  (typeof CAMPOS_RASTREADOS)[number];
+
+function capturarEstado(
+  animal: Animal
+): EstadoAnteriorEvento {
+  return {
+    peso: animal.peso ?? null,
+    status: animal.status ?? null,
+    localizacao: animal.localizacao ?? null,
+    categoria: animal.categoria ?? null,
+    situacaoGestacional:
+      animal.situacaoGestacional ?? null,
+    situacaoLactacao:
+      animal.situacaoLactacao ?? null,
+  };
+}
+
+function compararEstados(
+  anterior: EstadoAnteriorEvento,
+  atual: EstadoAnteriorEvento
+): {
+  anterior: EstadoAnteriorEvento;
+  aplicado: EstadoAplicadoEvento;
+} {
+  const estadoAnterior: EstadoAnteriorEvento = {};
+  const estadoAplicado: EstadoAplicadoEvento = {};
+
+  for (const campo of CAMPOS_RASTREADOS) {
+    if (anterior[campo] !== atual[campo]) {
+      Object.assign(estadoAnterior, {
+        [campo]: anterior[campo],
+      });
+
+      Object.assign(estadoAplicado, {
+        [campo]: atual[campo],
+      });
+    }
+  }
+
+  return {
+    anterior: estadoAnterior,
+    aplicado: estadoAplicado,
+  };
 }
 
 /* =========================================================
@@ -381,7 +445,7 @@ export const eventService = {
   async registrar(
     evento: Omit<
       Evento,
-      "id" | "especie"
+      "id" | "especie" | "estadoAnterior" | "estadoAplicado"
     >
   ) {
     return db.transaction(
@@ -397,6 +461,7 @@ export const eventService = {
           );
 
         const agoraISO = new Date().toISOString();
+        const estadoInicial = capturarEstado(animal);
 
         /* ---------------------------------------------------
            REGISTRA O EVENTO
@@ -530,7 +595,7 @@ export const eventService = {
         ) {
           const eLactanteDefato = ESPECIES_COM_LACTACAO.includes(animal.especie);
           const ehCorte = animal.aptidao === "Corte";
-          
+
           const novaLactacao = (!eLactanteDefato || ehCorte) ? "Não se aplica" : "Lactante";
 
           await db.animals.update(
@@ -761,25 +826,158 @@ export const eventService = {
           );
         }
 
+        // Captura o estado final após todas as alterações do evento.
+        const animalFinal = await db.animals.get(animal.id!);
+
+        if (animalFinal) {
+          const estadoFinal = capturarEstado(animalFinal);
+          const estados = compararEstados(
+            estadoInicial,
+            estadoFinal
+          );
+
+          await db.eventos.update(eventoId, {
+            estadoAnterior: estados.anterior,
+            estadoAplicado: estados.aplicado,
+          });
+        }
+
         return eventoId;
       }
     );
   },
+
+  /* =========================================================
+     EXCLUIR EVENTO E RESTAURAR ESTADOS ANTERIORES
+     ========================================================= */
 
   async excluir(
     id: number
   ): Promise<void> {
     await db.transaction(
       "rw",
+      db.animals,
       db.eventos,
       db.lembretes,
       async () => {
+        // Busca o evento antes de removê-lo.
+        const evento = await db.eventos.get(id);
+
+        if (!evento) {
+          return;
+        }
+
+        const animal = await db.animals.get(
+          evento.animalId
+        );
+
+        // Remove os lembretes diretamente vinculados ao evento.
         await db.lembretes
           .where("eventoOrigemId")
           .equals(id)
           .delete();
 
+        // Remove o evento do histórico.
         await db.eventos.delete(id);
+
+        // Eventos antigos não possuem os estados registrados.
+        if (
+          !animal ||
+          !evento.estadoAplicado ||
+          !evento.estadoAnterior
+        ) {
+          return;
+        }
+
+        const atualizacoes: Partial<Animal> = {};
+
+        for (const campo of CAMPOS_RASTREADOS) {
+          // Só processa campos que este evento realmente alterou.
+          if (
+            !Object.prototype.hasOwnProperty.call(
+              evento.estadoAplicado,
+              campo
+            )
+          ) {
+            continue;
+          }
+
+          const valorAplicado = evento.estadoAplicado[campo];
+          const valorAnterior = evento.estadoAnterior[campo];
+
+          // Procura o evento posterior mais antigo que também
+          // modificou este campo do mesmo animal.
+          const eventosPosteriores = await db.eventos
+            .where("animalId")
+            .equals(evento.animalId)
+            .toArray();
+
+          const proximoEvento = eventosPosteriores
+            .filter(
+              (outroEvento) =>
+                (outroEvento.id ?? 0) > id &&
+                Object.prototype.hasOwnProperty.call(
+                  outroEvento.estadoAplicado ?? {},
+                  campo
+                )
+            )
+            .sort(
+              (a, b) => (a.id ?? 0) - (b.id ?? 0)
+            )[0];
+
+          if (proximoEvento?.id !== undefined) {
+            // Transfere o valor anterior para o próximo evento.
+            // Assim, se ele for excluído depois, poderá restaurar
+            // corretamente o estado que existia antes desta sequência.
+            const estadoAnteriorSeguinte = {
+              ...(proximoEvento.estadoAnterior ?? {}),
+            };
+
+            if (
+              estadoAnteriorSeguinte[campo] === valorAplicado
+            ) {
+              Object.assign(estadoAnteriorSeguinte, {
+                [campo]: valorAnterior,
+              });
+
+              await db.eventos.update(
+                proximoEvento.id,
+                {
+                  estadoAnterior: estadoAnteriorSeguinte,
+                }
+              );
+            }
+
+            // Existe uma alteração posterior; não sobrescreve
+            // o estado atual do animal.
+            continue;
+          }
+
+          // Normaliza undefined para null na comparação, pois os
+          // campos opcionais são armazenados como null no snapshot.
+          const valorAtual =
+            (animal as unknown as Record<CampoRastreado, unknown>)[campo] ?? null;
+
+          // Só restaura se ninguém modificou o campo depois deste evento.
+          if (valorAtual === valorAplicado) {
+            Object.assign(atualizacoes, {
+              [campo]:
+                valorAnterior === null
+                  ? undefined
+                  : valorAnterior,
+            });
+          }
+        }
+
+        if (Object.keys(atualizacoes).length > 0) {
+          await db.animals.update(
+            evento.animalId,
+            {
+              ...atualizacoes,
+              dataAtualizacao: new Date().toISOString(),
+            }
+          );
+        }
       }
     );
   },
